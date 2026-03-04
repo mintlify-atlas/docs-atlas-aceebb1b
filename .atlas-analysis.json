@@ -1,0 +1,112 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Polymarket CLOB Client",
+  "projectDescription": "TypeScript client library for interacting with Polymarket's Central Limit Order Book API",
+  "theme": "aspen",
+  "primaryColor": "#848c8e",
+  "lightColor": "#11161e",
+  "darkColor": "#cfd0d2",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/authentication",
+              "concepts/orders",
+              "concepts/markets",
+              "concepts/trading"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/creating-orders",
+              "guides/managing-api-keys",
+              "guides/market-data",
+              "guides/rfq-trading",
+              "guides/error-handling"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Client",
+            "pages": [
+              "api/clob-client",
+              "api/rfq-client",
+              "api/order-builder"
+            ]
+          },
+          {
+            "group": "Types",
+            "pages": [
+              "api/types/orders",
+              "api/types/markets",
+              "api/types/authentication",
+              "api/types/trading"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "api/utilities/signing",
+              "api/utilities/headers"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Examples",
+        "groups": [
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/basic-order",
+              "examples/market-orders",
+              "examples/rfq-flow",
+              "examples/websocket-streaming"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Complete TypeScript client for Polymarket CLOB API",
+    "Order creation and management (GTC, FOK, GTD, FAK)",
+    "RFQ (Request for Quote) trading system",
+    "API key authentication and management",
+    "Real-time market data and order book access",
+    "Support for both ethers.js and viem signers",
+    "Negative risk and conditional token trading",
+    "Builder API integration for advanced trading"
+  ],
+  "publicApiSurface": [
+    "ClobClient - Main client for CLOB interactions",
+    "RfqClient - Client for RFQ trading",
+    "OrderBuilder - Utility for constructing orders",
+    "Side (BUY/SELL) - Order side enumeration",
+    "OrderType (GTC/FOK/GTD/FAK) - Order type enumeration",
+    "SignatureType - Signature type enumeration",
+    "ApiKeyCreds - API key credentials interface",
+    "UserOrder - Simplified order interface",
+    "OpenOrdersResponse - Open orders response type",
+    "Trade - Trade information type",
+    "OrderBookSummary - Order book summary type",
+    "MarketPrice - Market price information type"
+  ]
+}
