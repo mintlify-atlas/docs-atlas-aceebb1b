@@ -1,0 +1,774 @@
+---
+title: "RFQ Types"
+description: "Request for Quote (RFQ) related type definitions for the Polymarket CLOB Client"
+---
+
+## RFQ Request Types
+
+### CreateRfqRequestParams
+
+Parameters for creating an RFQ request.
+
+```typescript
+interface CreateRfqRequestParams {
+  assetIn: string;
+  assetOut: string;
+  amountIn: string;
+  amountOut: string;
+  userType: number;
+}
+```
+
+<ResponseField name="assetIn" type="string" required>
+  Token ID of the asset being offered
+</ResponseField>
+
+<ResponseField name="assetOut" type="string" required>
+  Token ID of the asset being requested
+</ResponseField>
+
+<ResponseField name="amountIn" type="string" required>
+  Amount of assetIn to offer
+</ResponseField>
+
+<ResponseField name="amountOut" type="string" required>
+  Amount of assetOut to request
+</ResponseField>
+
+<ResponseField name="userType" type="number" required>
+  User type identifier
+</ResponseField>
+
+---
+
+### CancelRfqRequestParams
+
+Parameters for canceling an RFQ request.
+
+```typescript
+interface CancelRfqRequestParams {
+  requestId: string;
+}
+```
+
+<ResponseField name="requestId" type="string" required>
+  Unique identifier of the RFQ request to cancel
+</ResponseField>
+
+---
+
+### GetRfqRequestsParams
+
+Filter parameters for querying RFQ requests.
+
+```typescript
+interface GetRfqRequestsParams {
+  offset?: string;
+  limit?: number;
+  state?: RfqListState;
+  requestIds?: string[];
+  markets?: string[];
+  sizeMin?: number;
+  sizeMax?: number;
+  sizeUsdcMin?: number;
+  sizeUsdcMax?: number;
+  priceMin?: number;
+  priceMax?: number;
+  sortBy?: RfqRequestsSortBy;
+  sortDir?: RfqSortDir;
+}
+
+type RfqListState = "active" | "inactive";
+type RfqSortDir = "asc" | "desc";
+type RfqRequestsSortBy = "price" | "expiry" | "size" | "created";
+```
+
+<ResponseField name="offset" type="string">
+  Pagination cursor, base64-encoded integer (default "MA==" → 0)
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Maximum number of results (default 50, max 100)
+</ResponseField>
+
+<ResponseField name="state" type="RfqListState">
+  Filter by request state (active or inactive)
+</ResponseField>
+
+<ResponseField name="requestIds" type="string[]">
+  Filter by specific request IDs (UUIDs)
+</ResponseField>
+
+<ResponseField name="markets" type="string[]">
+  Filter by condition IDs (must be 0x + 64 hex)
+</ResponseField>
+
+<ResponseField name="sizeMin" type="number">
+  Minimum token size
+</ResponseField>
+
+<ResponseField name="sizeMax" type="number">
+  Maximum token size
+</ResponseField>
+
+<ResponseField name="sizeUsdcMin" type="number">
+  Minimum USDC size
+</ResponseField>
+
+<ResponseField name="sizeUsdcMax" type="number">
+  Maximum USDC size
+</ResponseField>
+
+<ResponseField name="priceMin" type="number">
+  Minimum price
+</ResponseField>
+
+<ResponseField name="priceMax" type="number">
+  Maximum price
+</ResponseField>
+
+<ResponseField name="sortBy" type="RfqRequestsSortBy">
+  Sort field (price, expiry, size, or created - default: created)
+</ResponseField>
+
+<ResponseField name="sortDir" type="RfqSortDir">
+  Sort direction (asc or desc - default: asc)
+</ResponseField>
+
+#### Example
+
+```typescript
+const params: GetRfqRequestsParams = {
+  limit: 50,
+  state: "active",
+  markets: ["0xabc..."],
+  sortBy: "price",
+  sortDir: "desc"
+};
+```
+
+---
+
+### RfqRequest
+
+RFQ request object.
+
+```typescript
+interface RfqRequest {
+  readonly requestId: string;
+  readonly userAddress: string;
+  readonly proxyAddress: string;
+  readonly token: string;
+  readonly complement: string;
+  readonly condition: string;
+  readonly side: string;
+  readonly sizeIn: string;
+  readonly sizeOut: string;
+  readonly price: number;
+  readonly acceptedQuoteId: string;
+  readonly state: string;
+  readonly expiry: Date;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+```
+
+<ResponseField name="requestId" type="string" required>
+  Unique request identifier
+</ResponseField>
+
+<ResponseField name="userAddress" type="string" required>
+  User's wallet address
+</ResponseField>
+
+<ResponseField name="proxyAddress" type="string" required>
+  Proxy contract address
+</ResponseField>
+
+<ResponseField name="token" type="string" required>
+  Token being traded
+</ResponseField>
+
+<ResponseField name="complement" type="string" required>
+  Complementary token
+</ResponseField>
+
+<ResponseField name="condition" type="string" required>
+  Market condition ID
+</ResponseField>
+
+<ResponseField name="side" type="string" required>
+  Trade side
+</ResponseField>
+
+<ResponseField name="sizeIn" type="string" required>
+  Input amount
+</ResponseField>
+
+<ResponseField name="sizeOut" type="string" required>
+  Output amount
+</ResponseField>
+
+<ResponseField name="price" type="number" required>
+  Request price
+</ResponseField>
+
+<ResponseField name="acceptedQuoteId" type="string" required>
+  ID of the accepted quote (if any)
+</ResponseField>
+
+<ResponseField name="state" type="string" required>
+  Current request state
+</ResponseField>
+
+<ResponseField name="expiry" type="Date" required>
+  Expiration date
+</ResponseField>
+
+<ResponseField name="createdAt" type="Date" required>
+  Creation timestamp
+</ResponseField>
+
+<ResponseField name="updatedAt" type="Date" required>
+  Last update timestamp
+</ResponseField>
+
+---
+
+### RfqRequestResponse
+
+Response after creating an RFQ request.
+
+```typescript
+interface RfqRequestResponse {
+  readonly requestId: string;
+  readonly error?: string;
+}
+```
+
+<ResponseField name="requestId" type="string" required>
+  Unique identifier for the created request
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the request failed
+</ResponseField>
+
+---
+
+### RfqRequestOrderCreationPayload
+
+Payload for creating an order from an RFQ request.
+
+```typescript
+interface RfqRequestOrderCreationPayload {
+  readonly token: string;
+  readonly side: Side;
+  readonly size: string;
+  readonly price: number;
+}
+```
+
+<ResponseField name="token" type="string" required>
+  Token ID
+</ResponseField>
+
+<ResponseField name="side" type="Side" required>
+  Order side (BUY or SELL)
+</ResponseField>
+
+<ResponseField name="size" type="string" required>
+  Order size
+</ResponseField>
+
+<ResponseField name="price" type="number" required>
+  Order price
+</ResponseField>
+
+---
+
+## RFQ Quote Types
+
+### CreateRfqQuoteParams
+
+Parameters for creating an RFQ quote.
+
+```typescript
+interface CreateRfqQuoteParams {
+  requestId: string;
+  assetIn: string;
+  assetOut: string;
+  amountIn: string;
+  amountOut: string;
+}
+```
+
+<ResponseField name="requestId" type="string" required>
+  RFQ request ID to quote on
+</ResponseField>
+
+<ResponseField name="assetIn" type="string" required>
+  Token ID of the asset being offered
+</ResponseField>
+
+<ResponseField name="assetOut" type="string" required>
+  Token ID of the asset being requested
+</ResponseField>
+
+<ResponseField name="amountIn" type="string" required>
+  Amount of assetIn to offer
+</ResponseField>
+
+<ResponseField name="amountOut" type="string" required>
+  Amount of assetOut to request
+</ResponseField>
+
+---
+
+### RfqQuoteParams
+
+Parameters for RFQ quote operations.
+
+```typescript
+interface RfqQuoteParams {
+  requestId: string;
+  assetIn: string;
+  assetOut: string;
+  amountIn: string;
+  amountOut: string;
+  userType: number;
+}
+```
+
+<ResponseField name="requestId" type="string" required>
+  RFQ request ID
+</ResponseField>
+
+<ResponseField name="assetIn" type="string" required>
+  Token ID of the asset being offered
+</ResponseField>
+
+<ResponseField name="assetOut" type="string" required>
+  Token ID of the asset being requested
+</ResponseField>
+
+<ResponseField name="amountIn" type="string" required>
+  Amount of assetIn
+</ResponseField>
+
+<ResponseField name="amountOut" type="string" required>
+  Amount of assetOut
+</ResponseField>
+
+<ResponseField name="userType" type="number" required>
+  User type identifier
+</ResponseField>
+
+---
+
+### CancelRfqQuoteParams
+
+Parameters for canceling an RFQ quote.
+
+```typescript
+interface CancelRfqQuoteParams {
+  quoteId: string;
+}
+```
+
+<ResponseField name="quoteId" type="string" required>
+  Unique identifier of the quote to cancel
+</ResponseField>
+
+---
+
+### GetRfqQuotesParams
+
+Filter parameters for querying RFQ quotes.
+
+```typescript
+interface GetRfqQuotesParams {
+  offset?: string;
+  limit?: number;
+  state?: RfqListState;
+  quoteIds?: string[];
+  requestIds?: string[];
+  markets?: string[];
+  sizeMin?: number;
+  sizeMax?: number;
+  sizeUsdcMin?: number;
+  sizeUsdcMax?: number;
+  priceMin?: number;
+  priceMax?: number;
+  sortBy?: RfqQuotesSortBy;
+  sortDir?: RfqSortDir;
+}
+
+type RfqQuotesSortBy = "price" | "expiry" | "created";
+```
+
+<ResponseField name="offset" type="string">
+  Pagination cursor, base64-encoded integer (default "MA==" → 0)
+</ResponseField>
+
+<ResponseField name="limit" type="number">
+  Maximum number of results (default 50, max 100)
+</ResponseField>
+
+<ResponseField name="state" type="RfqListState">
+  Filter by quote state (active or inactive)
+</ResponseField>
+
+<ResponseField name="quoteIds" type="string[]">
+  Filter by specific quote IDs (UUIDs)
+</ResponseField>
+
+<ResponseField name="requestIds" type="string[]">
+  Filter by specific request IDs (UUIDs)
+</ResponseField>
+
+<ResponseField name="markets" type="string[]">
+  Filter by condition IDs (must be 0x + 64 hex)
+</ResponseField>
+
+<ResponseField name="sizeMin" type="number">
+  Minimum token size
+</ResponseField>
+
+<ResponseField name="sizeMax" type="number">
+  Maximum token size
+</ResponseField>
+
+<ResponseField name="sizeUsdcMin" type="number">
+  Minimum USDC size
+</ResponseField>
+
+<ResponseField name="sizeUsdcMax" type="number">
+  Maximum USDC size
+</ResponseField>
+
+<ResponseField name="priceMin" type="number">
+  Minimum price
+</ResponseField>
+
+<ResponseField name="priceMax" type="number">
+  Maximum price
+</ResponseField>
+
+<ResponseField name="sortBy" type="RfqQuotesSortBy">
+  Sort field (price, expiry, or created - default: created)
+</ResponseField>
+
+<ResponseField name="sortDir" type="RfqSortDir">
+  Sort direction (asc or desc - default: asc)
+</ResponseField>
+
+---
+
+### GetRfqBestQuoteParams
+
+Parameters for getting the best quote for a request.
+
+```typescript
+interface GetRfqBestQuoteParams {
+  requestId?: string;
+}
+```
+
+<ResponseField name="requestId" type="string">
+  RFQ request ID to get the best quote for
+</ResponseField>
+
+---
+
+### RfqQuote
+
+RFQ quote object.
+
+```typescript
+interface RfqQuote {
+  readonly quoteId: string;
+  readonly requestId: string;
+  readonly userAddress: string;
+  readonly proxyAddress: string;
+  readonly complement: string;
+  readonly condition: string;
+  readonly token: string;
+  readonly side: string;
+  readonly sizeIn: string;
+  readonly sizeOut: string;
+  readonly price: number;
+  readonly state: string;
+  readonly expiry: Date;
+  readonly matchType: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+```
+
+<ResponseField name="quoteId" type="string" required>
+  Unique quote identifier
+</ResponseField>
+
+<ResponseField name="requestId" type="string" required>
+  Associated request ID
+</ResponseField>
+
+<ResponseField name="userAddress" type="string" required>
+  User's wallet address
+</ResponseField>
+
+<ResponseField name="proxyAddress" type="string" required>
+  Proxy contract address
+</ResponseField>
+
+<ResponseField name="complement" type="string" required>
+  Complementary token
+</ResponseField>
+
+<ResponseField name="condition" type="string" required>
+  Market condition ID
+</ResponseField>
+
+<ResponseField name="token" type="string" required>
+  Token being quoted
+</ResponseField>
+
+<ResponseField name="side" type="string" required>
+  Quote side
+</ResponseField>
+
+<ResponseField name="sizeIn" type="string" required>
+  Input amount
+</ResponseField>
+
+<ResponseField name="sizeOut" type="string" required>
+  Output amount
+</ResponseField>
+
+<ResponseField name="price" type="number" required>
+  Quote price
+</ResponseField>
+
+<ResponseField name="state" type="string" required>
+  Current quote state
+</ResponseField>
+
+<ResponseField name="expiry" type="Date" required>
+  Expiration date
+</ResponseField>
+
+<ResponseField name="matchType" type="string" required>
+  Type of match (see RfqMatchType)
+</ResponseField>
+
+<ResponseField name="createdAt" type="Date" required>
+  Creation timestamp
+</ResponseField>
+
+<ResponseField name="updatedAt" type="Date" required>
+  Last update timestamp
+</ResponseField>
+
+---
+
+### RfqQuoteResponse
+
+Response after creating an RFQ quote.
+
+```typescript
+interface RfqQuoteResponse {
+  readonly quoteId: string;
+  readonly error?: string;
+}
+```
+
+<ResponseField name="quoteId" type="string" required>
+  Unique identifier for the created quote
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the quote failed
+</ResponseField>
+
+---
+
+## RFQ Order Acceptance Types
+
+### AcceptQuoteParams
+
+Parameters for accepting a quote.
+
+```typescript
+interface AcceptQuoteParams {
+  requestId: string;
+  quoteId: string;
+  expiration: number;
+}
+```
+
+<ResponseField name="requestId" type="string" required>
+  RFQ request ID
+</ResponseField>
+
+<ResponseField name="quoteId" type="string" required>
+  Quote ID to accept
+</ResponseField>
+
+<ResponseField name="expiration" type="number" required>
+  Expiration timestamp for the order
+</ResponseField>
+
+---
+
+### ApproveOrderParams
+
+Parameters for approving an order.
+
+```typescript
+interface ApproveOrderParams {
+  requestId: string;
+  quoteId: string;
+  expiration: number;
+}
+```
+
+<ResponseField name="requestId" type="string" required>
+  RFQ request ID
+</ResponseField>
+
+<ResponseField name="quoteId" type="string" required>
+  Quote ID to approve
+</ResponseField>
+
+<ResponseField name="expiration" type="number" required>
+  Expiration timestamp for the order
+</ResponseField>
+
+---
+
+## RFQ User Types
+
+### RfqUserOrder
+
+Simplified user order type for RFQ operations.
+
+```typescript
+type RfqUserOrder = Pick<UserOrder, "price" | "size" | "side" | "tokenID">
+```
+
+Contains only the essential fields from UserOrder:
+- `price`: Order price
+- `size`: Order size
+- `side`: Order side (BUY or SELL)
+- `tokenID`: Token ID
+
+---
+
+### RfqUserQuote
+
+User quote type with request ID.
+
+```typescript
+type RfqUserQuote = RfqUserOrder & { requestId: string };
+```
+
+Extends RfqUserOrder with:
+
+<ResponseField name="requestId" type="string" required>
+  Associated RFQ request ID
+</ResponseField>
+
+---
+
+## RFQ Response Types
+
+### RfqPaginatedResponse
+
+Generic paginated response for RFQ queries.
+
+```typescript
+interface RfqPaginatedResponse<T> {
+  readonly data: T[];
+  readonly next_cursor: string;
+  readonly limit: number;
+  readonly count: number;
+  readonly total_count?: number;
+}
+```
+
+<ResponseField name="data" type="T[]" required>
+  Array of result items
+</ResponseField>
+
+<ResponseField name="next_cursor" type="string" required>
+  Cursor for fetching the next page
+</ResponseField>
+
+<ResponseField name="limit" type="number" required>
+  Maximum items per page
+</ResponseField>
+
+<ResponseField name="count" type="number" required>
+  Number of items in current page
+</ResponseField>
+
+<ResponseField name="total_count" type="number">
+  Total number of items available
+</ResponseField>
+
+---
+
+### RfqRequestsResponse
+
+Paginated response for RFQ requests.
+
+```typescript
+type RfqRequestsResponse = RfqPaginatedResponse<RfqRequest>;
+```
+
+---
+
+### RfqQuotesResponse
+
+Paginated response for RFQ quotes.
+
+```typescript
+type RfqQuotesResponse = RfqPaginatedResponse<RfqQuote>;
+```
+
+---
+
+## RFQ Enums
+
+### RfqMatchType
+
+Types of RFQ matches.
+
+```typescript
+enum RfqMatchType {
+  COMPLEMENTARY = "COMPLEMENTARY",
+  MERGE = "MERGE",
+  MINT = "MINT"
+}
+```
+
+<ResponseField name="COMPLEMENTARY" type="string">
+  Match with complementary outcome tokens
+</ResponseField>
+
+<ResponseField name="MERGE" type="string">
+  Merge matching outcome tokens
+</ResponseField>
+
+<ResponseField name="MINT" type="string">
+  Mint new tokens for the match
+</ResponseField>
+
+#### Example
+
+```typescript
+import { RfqMatchType } from "@polymarket/clob-client";
+
+const matchType = RfqMatchType.COMPLEMENTARY;
+```

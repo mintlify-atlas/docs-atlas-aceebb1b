@@ -1,0 +1,1451 @@
+---
+title: 'ClobClient'
+description: 'Complete reference for the ClobClient class - the main interface for interacting with the Polymarket CLOB API'
+---
+
+## Overview
+
+The `ClobClient` class is the primary interface for interacting with the Polymarket Central Limit Order Book (CLOB). It provides methods for creating orders, managing API keys, querying market data, and accessing RFQ functionality.
+
+## Constructor
+
+```typescript
+new ClobClient(
+  host: string,
+  chainId: Chain,
+  signer?: ClobSigner,
+  creds?: ApiKeyCreds,
+  signatureType?: SignatureType,
+  funderAddress?: string,
+  geoBlockToken?: string,
+  useServerTime?: boolean,
+  builderConfig?: BuilderConfig,
+  getSigner?: () => Promise<ClobSigner> | ClobSigner,
+  retryOnError?: boolean,
+  tickSizeTtlMs?: number,
+  throwOnError?: boolean
+)
+```
+
+<ParamField path="host" type="string" required>
+  Base URL of the CLOB API endpoint (e.g., "https://clob.polymarket.com")
+</ParamField>
+
+<ParamField path="chainId" type="Chain" required>
+  Blockchain network ID (Chain.POLYGON = 137, Chain.AMOY = 80002)
+</ParamField>
+
+<ParamField path="signer" type="ClobSigner">
+  Signer instance for signing orders and authentication (ethers Wallet or viem WalletClient)
+</ParamField>
+
+<ParamField path="creds" type="ApiKeyCreds">
+  API key credentials for L2 authentication (key, secret, passphrase)
+</ParamField>
+
+<ParamField path="signatureType" type="SignatureType">
+  Type of signature to use (defaults to SignatureType.EOA)
+</ParamField>
+
+<ParamField path="funderAddress" type="string">
+  Address holding funds (for proxy wallets). Defaults to signer address if not provided
+</ParamField>
+
+<ParamField path="geoBlockToken" type="string">
+  Token for geo-blocking bypass
+</ParamField>
+
+<ParamField path="useServerTime" type="boolean">
+  Whether to use server time for timestamp synchronization
+</ParamField>
+
+<ParamField path="builderConfig" type="BuilderConfig">
+  Configuration for builder authentication
+</ParamField>
+
+<ParamField path="getSigner" type="() => Promise<ClobSigner> | ClobSigner">
+  Function to dynamically resolve the signer (for smart contract wallets)
+</ParamField>
+
+<ParamField path="retryOnError" type="boolean">
+  Whether to retry failed requests
+</ParamField>
+
+<ParamField path="tickSizeTtlMs" type="number">
+  Cache TTL for tick sizes in milliseconds (default: 300000)
+</ParamField>
+
+<ParamField path="throwOnError" type="boolean">
+  Whether to throw errors or return them in response (default: false)
+</ParamField>
+
+## Properties
+
+<ResponseField name="host" type="string">
+  The CLOB API host URL
+</ResponseField>
+
+<ResponseField name="chainId" type="Chain">
+  The blockchain network ID
+</ResponseField>
+
+<ResponseField name="signer" type="ClobSigner">
+  Signer used for L1 authentication and order signing
+</ResponseField>
+
+<ResponseField name="creds" type="ApiKeyCreds">
+  API key credentials for L2 authentication
+</ResponseField>
+
+<ResponseField name="orderBuilder" type="OrderBuilder">
+  Instance of OrderBuilder for creating signed orders
+</ResponseField>
+
+<ResponseField name="rfq" type="IRfqClient">
+  RFQ client for Request-for-Quote functionality
+</ResponseField>
+
+## Public Endpoints
+
+These methods do not require authentication.
+
+### getOk
+
+Health check endpoint.
+
+```typescript
+async getOk(): Promise<any>
+```
+
+<ResponseField name="return" type="Promise<any>">
+  Server status response
+</ResponseField>
+
+---
+
+### getServerTime
+
+Get the current server timestamp.
+
+```typescript
+async getServerTime(): Promise<number>
+```
+
+<ResponseField name="return" type="Promise<number>">
+  Server timestamp in Unix time (milliseconds)
+</ResponseField>
+
+**Example:**
+```typescript
+const timestamp = await client.getServerTime();
+console.log('Server time:', new Date(timestamp));
+```
+
+---
+
+### getMarkets
+
+Retrieve paginated list of markets.
+
+```typescript
+async getMarkets(next_cursor?: string): Promise<PaginationPayload>
+```
+
+<ParamField path="next_cursor" type="string" default="INITIAL_CURSOR">
+  Pagination cursor for retrieving next page
+</ParamField>
+
+<ResponseField name="return" type="Promise<PaginationPayload>">
+  Paginated market data
+  <Expandable title="PaginationPayload properties">
+    <ResponseField name="limit" type="number">
+      Maximum items per page
+    </ResponseField>
+    <ResponseField name="count" type="number">
+      Number of items in current page
+    </ResponseField>
+    <ResponseField name="next_cursor" type="string">
+      Cursor for next page (END_CURSOR if no more pages)
+    </ResponseField>
+    <ResponseField name="data" type="any[]">
+      Array of market objects
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+```typescript
+let cursor = undefined;
+let allMarkets = [];
+
+while (cursor !== 'LTE=') { // LTE= is END_CURSOR in base64
+  const response = await client.getMarkets(cursor);
+  allMarkets = [...allMarkets, ...response.data];
+  cursor = response.next_cursor;
+}
+```
+
+---
+
+### getMarket
+
+Get details for a specific market.
+
+```typescript
+async getMarket(conditionID: string): Promise<any>
+```
+
+<ParamField path="conditionID" type="string" required>
+  The condition ID of the market
+</ParamField>
+
+<ResponseField name="return" type="Promise<any>">
+  Market details
+</ResponseField>
+
+---
+
+### getSimplifiedMarkets
+
+Get simplified market data with pagination.
+
+```typescript
+async getSimplifiedMarkets(next_cursor?: string): Promise<PaginationPayload>
+```
+
+<ParamField path="next_cursor" type="string" default="INITIAL_CURSOR">
+  Pagination cursor
+</ParamField>
+
+---
+
+### getSamplingMarkets
+
+Get sampled markets for testing/preview.
+
+```typescript
+async getSamplingMarkets(next_cursor?: string): Promise<PaginationPayload>
+```
+
+---
+
+### getSamplingSimplifiedMarkets
+
+Get sampled simplified markets.
+
+```typescript
+async getSamplingSimplifiedMarkets(next_cursor?: string): Promise<PaginationPayload>
+```
+
+---
+
+### getOrderBook
+
+Get the order book for a specific token.
+
+```typescript
+async getOrderBook(tokenID: string): Promise<OrderBookSummary>
+```
+
+<ParamField path="tokenID" type="string" required>
+  The token ID to retrieve order book for
+</ParamField>
+
+<ResponseField name="return" type="Promise<OrderBookSummary>">
+  Order book summary with bids and asks
+  <Expandable title="OrderBookSummary properties">
+    <ResponseField name="market" type="string">
+      Market condition ID
+    </ResponseField>
+    <ResponseField name="asset_id" type="string">
+      Token ID
+    </ResponseField>
+    <ResponseField name="timestamp" type="string">
+      Snapshot timestamp
+    </ResponseField>
+    <ResponseField name="bids" type="OrderSummary[]">
+      Array of bid orders (price, size)
+    </ResponseField>
+    <ResponseField name="asks" type="OrderSummary[]">
+      Array of ask orders (price, size)
+    </ResponseField>
+    <ResponseField name="tick_size" type="string">
+      Minimum price increment
+    </ResponseField>
+    <ResponseField name="neg_risk" type="boolean">
+      Whether market is neg-risk
+    </ResponseField>
+    <ResponseField name="last_trade_price" type="string">
+      Most recent trade price
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+```typescript
+const book = await client.getOrderBook('123456789');
+console.log('Best bid:', book.bids[book.bids.length - 1]);
+console.log('Best ask:', book.asks[book.asks.length - 1]);
+```
+
+---
+
+### getOrderBooks
+
+Get multiple order books in a single request.
+
+```typescript
+async getOrderBooks(params: BookParams[]): Promise<OrderBookSummary[]>
+```
+
+<ParamField path="params" type="BookParams[]" required>
+  Array of book parameters
+  <Expandable title="BookParams properties">
+    <ParamField path="token_id" type="string">
+      Token ID
+    </ParamField>
+    <ParamField path="side" type="Side">
+      Side filter (BUY or SELL)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+### getTickSize
+
+Get the minimum tick size for a token (with caching).
+
+```typescript
+async getTickSize(tokenID: string): Promise<TickSize>
+```
+
+<ParamField path="tokenID" type="string" required>
+  Token ID to query
+</ParamField>
+
+<ResponseField name="return" type="Promise<TickSize>">
+  Minimum tick size ("0.1" | "0.01" | "0.001" | "0.0001")
+</ResponseField>
+
+**Example:**
+```typescript
+const tickSize = await client.getTickSize('123456789');
+console.log('Tick size:', tickSize); // "0.01"
+```
+
+---
+
+### clearTickSizeCache
+
+Clear the tick size cache.
+
+```typescript
+clearTickSizeCache(tokenID?: string): void
+```
+
+<ParamField path="tokenID" type="string">
+  If provided, only clears cache for this token. Otherwise clears all.
+</ParamField>
+
+---
+
+### getNegRisk
+
+Check if a token uses neg-risk settlement.
+
+```typescript
+async getNegRisk(tokenID: string): Promise<boolean>
+```
+
+<ParamField path="tokenID" type="string" required>
+  Token ID to check
+</ParamField>
+
+<ResponseField name="return" type="Promise<boolean>">
+  True if neg-risk market
+</ResponseField>
+
+---
+
+### getFeeRateBps
+
+Get the base fee rate for a token in basis points.
+
+```typescript
+async getFeeRateBps(tokenID: string): Promise<number>
+```
+
+<ParamField path="tokenID" type="string" required>
+  Token ID
+</ParamField>
+
+<ResponseField name="return" type="Promise<number>">
+  Fee rate in basis points (e.g., 10 = 0.1%)
+</ResponseField>
+
+---
+
+### getMidpoint
+
+Get the midpoint price for a token.
+
+```typescript
+async getMidpoint(tokenID: string): Promise<any>
+```
+
+<ParamField path="tokenID" type="string" required>
+  Token ID
+</ParamField>
+
+---
+
+### getMidpoints
+
+Get midpoint prices for multiple tokens.
+
+```typescript
+async getMidpoints(params: BookParams[]): Promise<any>
+```
+
+---
+
+### getPrice
+
+Get the best price for a side.
+
+```typescript
+async getPrice(tokenID: string, side: string): Promise<any>
+```
+
+<ParamField path="tokenID" type="string" required>
+  Token ID
+</ParamField>
+
+<ParamField path="side" type="string" required>
+  Side ("BUY" or "SELL")
+</ParamField>
+
+---
+
+### getPrices
+
+Get prices for multiple tokens.
+
+```typescript
+async getPrices(params: BookParams[]): Promise<any>
+```
+
+---
+
+### getSpread
+
+Get the bid-ask spread for a token.
+
+```typescript
+async getSpread(tokenID: string): Promise<any>
+```
+
+---
+
+### getSpreads
+
+Get spreads for multiple tokens.
+
+```typescript
+async getSpreads(params: BookParams[]): Promise<any>
+```
+
+---
+
+### getLastTradePrice
+
+Get the last trade price for a token.
+
+```typescript
+async getLastTradePrice(tokenID: string): Promise<any>
+```
+
+---
+
+### getLastTradesPrices
+
+Get last trade prices for multiple tokens.
+
+```typescript
+async getLastTradesPrices(params: BookParams[]): Promise<any>
+```
+
+---
+
+### getPricesHistory
+
+Get historical price data.
+
+```typescript
+async getPricesHistory(params: PriceHistoryFilterParams): Promise<MarketPrice[]>
+```
+
+<ParamField path="params" type="PriceHistoryFilterParams" required>
+  <Expandable title="properties">
+    <ParamField path="market" type="string">
+      Market condition ID
+    </ParamField>
+    <ParamField path="startTs" type="number">
+      Start timestamp
+    </ParamField>
+    <ParamField path="endTs" type="number">
+      End timestamp
+    </ParamField>
+    <ParamField path="fidelity" type="number">
+      Data point frequency
+    </ParamField>
+    <ParamField path="interval" type="PriceHistoryInterval">
+      Time interval ("max" | "1w" | "1d" | "6h" | "1h")
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+### getMarketTradesEvents
+
+Get trade events for a market.
+
+```typescript
+async getMarketTradesEvents(conditionID: string): Promise<MarketTradeEvent[]>
+```
+
+---
+
+### getOrderBookHash
+
+Calculate hash for an order book snapshot.
+
+```typescript
+getOrderBookHash(orderbook: OrderBookSummary): Promise<string>
+```
+
+## L1 Authentication Methods
+
+These methods require a signer (L1 auth).
+
+### createApiKey
+
+Create a new API key for the authenticated user.
+
+```typescript
+async createApiKey(nonce?: number): Promise<ApiKeyCreds>
+```
+
+<ParamField path="nonce" type="number">
+  Optional nonce for signature
+</ParamField>
+
+<ResponseField name="return" type="Promise<ApiKeyCreds>">
+  API credentials
+  <Expandable title="properties">
+    <ResponseField name="key" type="string">
+      API key
+    </ResponseField>
+    <ResponseField name="secret" type="string">
+      API secret
+    </ResponseField>
+    <ResponseField name="passphrase" type="string">
+      API passphrase
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+```typescript
+const creds = await client.createApiKey();
+console.log('API Key:', creds.key);
+// Store creds.secret and creds.passphrase securely
+```
+
+---
+
+### deriveApiKey
+
+Derive an existing API key.
+
+```typescript
+async deriveApiKey(nonce?: number): Promise<ApiKeyCreds>
+```
+
+---
+
+### createOrDeriveApiKey
+
+Create a new API key or derive if one exists.
+
+```typescript
+async createOrDeriveApiKey(nonce?: number): Promise<ApiKeyCreds>
+```
+
+## L2 Authentication Methods
+
+These methods require both signer and API credentials (L2 auth).
+
+### getApiKeys
+
+Get all API keys for the authenticated user.
+
+```typescript
+async getApiKeys(): Promise<ApiKeysResponse>
+```
+
+<ResponseField name="return" type="Promise<ApiKeysResponse>">
+  <Expandable title="properties">
+    <ResponseField name="apiKeys" type="ApiKeyCreds[]">
+      Array of API key credentials
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### deleteApiKey
+
+Delete the current API key.
+
+```typescript
+async deleteApiKey(): Promise<any>
+```
+
+---
+
+### getClosedOnlyMode
+
+Check if the user is in closed-only mode (banned from opening new positions).
+
+```typescript
+async getClosedOnlyMode(): Promise<BanStatus>
+```
+
+<ResponseField name="return" type="Promise<BanStatus>">
+  <Expandable title="properties">
+    <ResponseField name="closed_only" type="boolean">
+      True if user can only close positions
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### createReadonlyApiKey
+
+Create a read-only API key.
+
+```typescript
+async createReadonlyApiKey(): Promise<ReadonlyApiKeyResponse>
+```
+
+<ResponseField name="return" type="Promise<ReadonlyApiKeyResponse>">
+  <Expandable title="properties">
+    <ResponseField name="apiKey" type="string">
+      The readonly API key
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### getReadonlyApiKeys
+
+Get all readonly API keys.
+
+```typescript
+async getReadonlyApiKeys(): Promise<string[]>
+```
+
+---
+
+### deleteReadonlyApiKey
+
+Delete a readonly API key.
+
+```typescript
+async deleteReadonlyApiKey(key: string): Promise<boolean>
+```
+
+<ParamField path="key" type="string" required>
+  The readonly API key to delete
+</ParamField>
+
+---
+
+### validateReadonlyApiKey
+
+Validate a readonly API key for an address.
+
+```typescript
+async validateReadonlyApiKey(address: string, key: string): Promise<string>
+```
+
+<ParamField path="address" type="string" required>
+  Wallet address
+</ParamField>
+
+<ParamField path="key" type="string" required>
+  Readonly API key to validate
+</ParamField>
+
+## Order Creation Methods
+
+### createOrder
+
+Create and sign a limit order.
+
+```typescript
+async createOrder(
+  userOrder: UserOrder,
+  options?: Partial<CreateOrderOptions>
+): Promise<SignedOrder>
+```
+
+<ParamField path="userOrder" type="UserOrder" required>
+  <Expandable title="UserOrder properties">
+    <ParamField path="tokenID" type="string" required>
+      Token ID to trade
+    </ParamField>
+    <ParamField path="price" type="number" required>
+      Limit price (0 to 1)
+    </ParamField>
+    <ParamField path="size" type="number" required>
+      Order size in tokens
+    </ParamField>
+    <ParamField path="side" type="Side" required>
+      Side.BUY or Side.SELL
+    </ParamField>
+    <ParamField path="feeRateBps" type="number">
+      Fee rate in basis points
+    </ParamField>
+    <ParamField path="nonce" type="number">
+      Nonce for onchain cancellation
+    </ParamField>
+    <ParamField path="expiration" type="number">
+      Expiration timestamp
+    </ParamField>
+    <ParamField path="taker" type="string">
+      Taker address (0x0 for public)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="options" type="Partial<CreateOrderOptions>">
+  <Expandable title="properties">
+    <ParamField path="tickSize" type="TickSize">
+      Override tick size
+    </ParamField>
+    <ParamField path="negRisk" type="boolean">
+      Override neg-risk detection
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<SignedOrder>">
+  Signed order ready to post
+</ResponseField>
+
+**Example:**
+```typescript
+const order = await client.createOrder({
+  tokenID: '123456789',
+  price: 0.52,
+  size: 100,
+  side: Side.BUY,
+});
+```
+
+---
+
+### createMarketOrder
+
+Create and sign a market order.
+
+```typescript
+async createMarketOrder(
+  userMarketOrder: UserMarketOrder,
+  options?: Partial<CreateOrderOptions>
+): Promise<SignedOrder>
+```
+
+<ParamField path="userMarketOrder" type="UserMarketOrder" required>
+  <Expandable title="UserMarketOrder properties">
+    <ParamField path="tokenID" type="string" required>
+      Token ID to trade
+    </ParamField>
+    <ParamField path="amount" type="number" required>
+      BUY: dollar amount, SELL: shares to sell
+    </ParamField>
+    <ParamField path="side" type="Side" required>
+      Side.BUY or Side.SELL
+    </ParamField>
+    <ParamField path="price" type="number">
+      Max/min price (auto-calculated if omitted)
+    </ParamField>
+    <ParamField path="orderType" type="OrderType.FOK | OrderType.FAK">
+      Fill or Kill / Fill and Kill
+    </ParamField>
+    <ParamField path="feeRateBps" type="number">
+      Fee rate in basis points
+    </ParamField>
+    <ParamField path="nonce" type="number">
+      Nonce
+    </ParamField>
+    <ParamField path="taker" type="string">
+      Taker address
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+**Example:**
+```typescript
+// Buy $100 worth at market price
+const marketBuy = await client.createMarketOrder({
+  tokenID: '123456789',
+  amount: 100,
+  side: Side.BUY,
+  orderType: OrderType.FOK,
+});
+```
+
+---
+
+### calculateMarketPrice
+
+Calculate the execution price for a market order.
+
+```typescript
+async calculateMarketPrice(
+  tokenID: string,
+  side: Side,
+  amount: number,
+  orderType?: OrderType
+): Promise<number>
+```
+
+<ParamField path="tokenID" type="string" required>
+  Token ID
+</ParamField>
+
+<ParamField path="side" type="Side" required>
+  BUY or SELL
+</ParamField>
+
+<ParamField path="amount" type="number" required>
+  Amount to trade
+</ParamField>
+
+<ParamField path="orderType" type="OrderType" default="OrderType.FOK">
+  Order type
+</ParamField>
+
+<ResponseField name="return" type="Promise<number>">
+  Calculated execution price
+</ResponseField>
+
+## Order Management Methods
+
+### postOrder
+
+Post a signed order to the order book.
+
+```typescript
+async postOrder<T extends OrderType = OrderType.GTC>(
+  order: SignedOrder,
+  orderType?: T,
+  deferExec?: boolean,
+  postOnly?: boolean
+): Promise<any>
+```
+
+<ParamField path="order" type="SignedOrder" required>
+  Signed order from createOrder or createMarketOrder
+</ParamField>
+
+<ParamField path="orderType" type="OrderType" default="OrderType.GTC">
+  GTC (Good Till Cancel), GTD (Good Till Date), FOK (Fill or Kill), FAK (Fill and Kill)
+</ParamField>
+
+<ParamField path="deferExec" type="boolean" default="false">
+  Defer execution until matching
+</ParamField>
+
+<ParamField path="postOnly" type="boolean" default="false">
+  Only add to book, don't match immediately
+</ParamField>
+
+**Example:**
+```typescript
+const order = await client.createOrder({
+  tokenID: '123456789',
+  price: 0.52,
+  size: 100,
+  side: Side.BUY,
+});
+
+const result = await client.postOrder(order, OrderType.GTC);
+console.log('Order ID:', result.orderID);
+```
+
+---
+
+### postOrders
+
+Post multiple orders atomically.
+
+```typescript
+async postOrders(
+  args: PostOrdersArgs[],
+  deferExec?: boolean,
+  defaultPostOnly?: boolean
+): Promise<any>
+```
+
+<ParamField path="args" type="PostOrdersArgs[]" required>
+  Array of order configurations
+  <Expandable title="PostOrdersArgs properties">
+    <ParamField path="order" type="SignedOrder">
+      Signed order
+    </ParamField>
+    <ParamField path="orderType" type="OrderType">
+      Order type
+    </ParamField>
+    <ParamField path="postOnly" type="boolean">
+      Post-only for this order
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+### createAndPostOrder
+
+Create and post an order in one call.
+
+```typescript
+async createAndPostOrder<T extends OrderType.GTC | OrderType.GTD = OrderType.GTC>(
+  userOrder: UserOrder,
+  options?: Partial<CreateOrderOptions>,
+  orderType?: T,
+  deferExec?: boolean,
+  postOnly?: boolean
+): Promise<any>
+```
+
+**Example:**
+```typescript
+const result = await client.createAndPostOrder({
+  tokenID: '123456789',
+  price: 0.52,
+  size: 100,
+  side: Side.BUY,
+});
+```
+
+---
+
+### createAndPostMarketOrder
+
+Create and post a market order in one call.
+
+```typescript
+async createAndPostMarketOrder<T extends OrderType.FOK | OrderType.FAK = OrderType.FOK>(
+  userMarketOrder: UserMarketOrder,
+  options?: Partial<CreateOrderOptions>,
+  orderType?: T,
+  deferExec?: boolean
+): Promise<any>
+```
+
+---
+
+### getOrder
+
+Get details of a specific order.
+
+```typescript
+async getOrder(orderID: string): Promise<OpenOrder>
+```
+
+<ParamField path="orderID" type="string" required>
+  Order ID to retrieve
+</ParamField>
+
+---
+
+### getOpenOrders
+
+Get all open orders for the authenticated user.
+
+```typescript
+async getOpenOrders(
+  params?: OpenOrderParams,
+  only_first_page?: boolean,
+  next_cursor?: string
+): Promise<OpenOrdersResponse>
+```
+
+<ParamField path="params" type="OpenOrderParams">
+  <Expandable title="properties">
+    <ParamField path="id" type="string">
+      Filter by order ID
+    </ParamField>
+    <ParamField path="market" type="string">
+      Filter by market
+    </ParamField>
+    <ParamField path="asset_id" type="string">
+      Filter by token ID
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="only_first_page" type="boolean" default="false">
+  Only retrieve first page
+</ParamField>
+
+<ParamField path="next_cursor" type="string">
+  Pagination cursor
+</ParamField>
+
+**Example:**
+```typescript
+const openOrders = await client.getOpenOrders();
+console.log(`You have ${openOrders.length} open orders`);
+```
+
+---
+
+### cancelOrder
+
+Cancel a specific order.
+
+```typescript
+async cancelOrder(payload: OrderPayload): Promise<any>
+```
+
+<ParamField path="payload" type="OrderPayload" required>
+  <Expandable title="properties">
+    <ParamField path="orderID" type="string">
+      Order ID to cancel
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+**Example:**
+```typescript
+await client.cancelOrder({ orderID: 'abc123' });
+```
+
+---
+
+### cancelOrders
+
+Cancel multiple orders by hash.
+
+```typescript
+async cancelOrders(ordersHashes: string[]): Promise<any>
+```
+
+<ParamField path="ordersHashes" type="string[]" required>
+  Array of order hashes to cancel
+</ParamField>
+
+---
+
+### cancelAll
+
+Cancel all open orders.
+
+```typescript
+async cancelAll(): Promise<any>
+```
+
+**Example:**
+```typescript
+await client.cancelAll();
+console.log('All orders cancelled');
+```
+
+---
+
+### cancelMarketOrders
+
+Cancel orders for a specific market or token.
+
+```typescript
+async cancelMarketOrders(payload: OrderMarketCancelParams): Promise<any>
+```
+
+<ParamField path="payload" type="OrderMarketCancelParams" required>
+  <Expandable title="properties">
+    <ParamField path="market" type="string">
+      Market condition ID
+    </ParamField>
+    <ParamField path="asset_id" type="string">
+      Token ID
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+### postHeartbeat
+
+Send a heartbeat to keep session active. If heartbeats are enabled and not sent within 10s, all orders are cancelled.
+
+```typescript
+async postHeartbeat(heartbeatId?: string | null): Promise<HeartbeatResponse>
+```
+
+<ParamField path="heartbeatId" type="string | null">
+  Previous heartbeat ID to chain heartbeats, or null/undefined to start new chain
+</ParamField>
+
+<ResponseField name="return" type="Promise<HeartbeatResponse>">
+  <Expandable title="properties">
+    <ResponseField name="heartbeat_id" type="string">
+      ID to use in next heartbeat call
+    </ResponseField>
+    <ResponseField name="error" type="string">
+      Error message if any
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+```typescript
+let heartbeatId: string | undefined;
+
+// Start heartbeat chain
+const response = await client.postHeartbeat();
+heartbeatId = response.heartbeat_id;
+
+// Continue chain every 5 seconds
+setInterval(async () => {
+  const response = await client.postHeartbeat(heartbeatId);
+  heartbeatId = response.heartbeat_id;
+}, 5000);
+```
+
+## Trade History Methods
+
+### getTrades
+
+Get trade history for the authenticated user.
+
+```typescript
+async getTrades(
+  params?: TradeParams,
+  only_first_page?: boolean,
+  next_cursor?: string
+): Promise<Trade[]>
+```
+
+<ParamField path="params" type="TradeParams">
+  <Expandable title="properties">
+    <ParamField path="id" type="string">
+      Filter by trade ID
+    </ParamField>
+    <ParamField path="maker_address" type="string">
+      Filter by maker address
+    </ParamField>
+    <ParamField path="market" type="string">
+      Filter by market
+    </ParamField>
+    <ParamField path="asset_id" type="string">
+      Filter by token ID
+    </ParamField>
+    <ParamField path="before" type="string">
+      Trades before timestamp
+    </ParamField>
+    <ParamField path="after" type="string">
+      Trades after timestamp
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+### getTradesPaginated
+
+Get trades with pagination metadata.
+
+```typescript
+async getTradesPaginated(
+  params?: TradeParams,
+  next_cursor?: string
+): Promise<{
+  trades: Trade[];
+  next_cursor: string;
+  limit: number;
+  count: number;
+}>
+```
+
+---
+
+### getBuilderTrades
+
+Get builder trades (requires builder authentication).
+
+```typescript
+async getBuilderTrades(
+  params?: TradeParams,
+  next_cursor?: string
+): Promise<{
+  trades: BuilderTrade[];
+  next_cursor: string;
+  limit: number;
+  count: number;
+}>
+```
+
+## Notifications
+
+### getNotifications
+
+Get notifications for the authenticated user.
+
+```typescript
+async getNotifications(): Promise<Notification[]>
+```
+
+---
+
+### dropNotifications
+
+Dismiss notifications.
+
+```typescript
+async dropNotifications(params?: DropNotificationParams): Promise<void>
+```
+
+<ParamField path="params" type="DropNotificationParams">
+  <Expandable title="properties">
+    <ParamField path="ids" type="string[]">
+      Notification IDs to dismiss
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Balance & Allowance
+
+### getBalanceAllowance
+
+Get balance and allowance for an asset.
+
+```typescript
+async getBalanceAllowance(
+  params?: BalanceAllowanceParams
+): Promise<BalanceAllowanceResponse>
+```
+
+<ParamField path="params" type="BalanceAllowanceParams">
+  <Expandable title="properties">
+    <ParamField path="asset_type" type="AssetType">
+      AssetType.COLLATERAL or AssetType.CONDITIONAL
+    </ParamField>
+    <ParamField path="token_id" type="string">
+      Token ID (required for CONDITIONAL)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+### updateBalanceAllowance
+
+Update cached balance and allowance.
+
+```typescript
+async updateBalanceAllowance(params?: BalanceAllowanceParams): Promise<void>
+```
+
+## Order Scoring
+
+### isOrderScoring
+
+Check if an order is scoring rewards.
+
+```typescript
+async isOrderScoring(params?: OrderScoringParams): Promise<OrderScoring>
+```
+
+<ParamField path="params" type="OrderScoringParams">
+  <Expandable title="properties">
+    <ParamField path="order_id" type="string">
+      Order ID to check
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+### areOrdersScoring
+
+Check if multiple orders are scoring.
+
+```typescript
+async areOrdersScoring(params?: OrdersScoringParams): Promise<OrdersScoring>
+```
+
+<ParamField path="params" type="OrdersScoringParams">
+  <Expandable title="properties">
+    <ParamField path="orderIds" type="string[]">
+      Array of order IDs
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Rewards
+
+### getEarningsForUserForDay
+
+Get earnings breakdown for a specific day.
+
+```typescript
+async getEarningsForUserForDay(date: string): Promise<UserEarning[]>
+```
+
+<ParamField path="date" type="string" required>
+  Date in YYYY-MM-DD format
+</ParamField>
+
+---
+
+### getTotalEarningsForUserForDay
+
+Get total earnings for a day.
+
+```typescript
+async getTotalEarningsForUserForDay(date: string): Promise<TotalUserEarning[]>
+```
+
+---
+
+### getUserEarningsAndMarketsConfig
+
+Get user earnings with market configuration.
+
+```typescript
+async getUserEarningsAndMarketsConfig(
+  date: string,
+  order_by?: string,
+  position?: string,
+  no_competition?: boolean
+): Promise<UserRewardsEarning[]>
+```
+
+---
+
+### getRewardPercentages
+
+Get liquidity reward percentages.
+
+```typescript
+async getRewardPercentages(): Promise<RewardsPercentages>
+```
+
+---
+
+### getCurrentRewards
+
+Get current active rewards markets.
+
+```typescript
+async getCurrentRewards(): Promise<MarketReward[]>
+```
+
+---
+
+### getRawRewardsForMarket
+
+Get raw rewards data for a market.
+
+```typescript
+async getRawRewardsForMarket(conditionId: string): Promise<MarketReward[]>
+```
+
+## Builder API Keys
+
+### createBuilderApiKey
+
+Create a builder API key.
+
+```typescript
+async createBuilderApiKey(): Promise<BuilderApiKey>
+```
+
+---
+
+### getBuilderApiKeys
+
+Get all builder API keys.
+
+```typescript
+async getBuilderApiKeys(): Promise<BuilderApiKeyResponse[]>
+```
+
+---
+
+### revokeBuilderApiKey
+
+Revoke a builder API key (requires builder auth).
+
+```typescript
+async revokeBuilderApiKey(): Promise<any>
+```
+
+## Complete Example
+
+```typescript
+import { ClobClient } from '@polymarket/clob-client';
+import { ethers } from 'ethers';
+import { Chain, Side, OrderType } from '@polymarket/clob-client';
+
+// Initialize client
+const privateKey = process.env.PRIVATE_KEY;
+const wallet = new ethers.Wallet(privateKey);
+
+const client = new ClobClient(
+  'https://clob.polymarket.com',
+  Chain.POLYGON,
+  wallet
+);
+
+// Create API key (L1 auth)
+const creds = await client.createApiKey();
+console.log('API Key created:', creds.key);
+
+// Create client with API credentials (L2 auth)
+const authedClient = new ClobClient(
+  'https://clob.polymarket.com',
+  Chain.POLYGON,
+  wallet,
+  creds
+);
+
+// Get market data
+const book = await authedClient.getOrderBook('123456789');
+console.log('Best bid:', book.bids[book.bids.length - 1]);
+
+// Create and post order
+const result = await authedClient.createAndPostOrder({
+  tokenID: '123456789',
+  price: 0.52,
+  size: 100,
+  side: Side.BUY,
+});
+console.log('Order posted:', result.orderID);
+
+// Get open orders
+const orders = await authedClient.getOpenOrders();
+console.log('Open orders:', orders.length);
+
+// Cancel all
+await authedClient.cancelAll();
+```

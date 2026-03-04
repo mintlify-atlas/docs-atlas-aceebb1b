@@ -1,0 +1,505 @@
+---
+title: "Authentication Types"
+description: "Authentication and credential-related type definitions for the Polymarket CLOB Client"
+---
+
+## API Key Types
+
+### ApiKeyCreds
+
+API key credentials for authenticating with the CLOB.
+
+```typescript
+interface ApiKeyCreds {
+  key: string;
+  secret: string;
+  passphrase: string;
+}
+```
+
+<ResponseField name="key" type="string" required>
+  The API key
+</ResponseField>
+
+<ResponseField name="secret" type="string" required>
+  The API secret for signing requests
+</ResponseField>
+
+<ResponseField name="passphrase" type="string" required>
+  The passphrase associated with the API key
+</ResponseField>
+
+#### Example
+
+```typescript
+const credentials: ApiKeyCreds = {
+  key: "your-api-key",
+  secret: "your-api-secret",
+  passphrase: "your-passphrase"
+};
+```
+
+---
+
+### ApiKeyRaw
+
+Raw API key response format.
+
+```typescript
+interface ApiKeyRaw {
+  apiKey: string;
+  secret: string;
+  passphrase: string;
+}
+```
+
+<ResponseField name="apiKey" type="string" required>
+  The API key
+</ResponseField>
+
+<ResponseField name="secret" type="string" required>
+  The API secret
+</ResponseField>
+
+<ResponseField name="passphrase" type="string" required>
+  The passphrase
+</ResponseField>
+
+---
+
+### ReadonlyApiKeyResponse
+
+Response containing a read-only API key.
+
+```typescript
+interface ReadonlyApiKeyResponse {
+  apiKey: string;
+}
+```
+
+<ResponseField name="apiKey" type="string" required>
+  The read-only API key
+</ResponseField>
+
+---
+
+### ApiKeysResponse
+
+Response containing multiple API key credentials.
+
+```typescript
+interface ApiKeysResponse {
+  apiKeys: ApiKeyCreds[];
+}
+```
+
+<ResponseField name="apiKeys" type="ApiKeyCreds[]" required>
+  Array of API key credentials
+</ResponseField>
+
+---
+
+### BuilderApiKey
+
+Builder API key credentials.
+
+```typescript
+interface BuilderApiKey {
+  key: string;
+  secret: string;
+  passphrase: string;
+}
+```
+
+<ResponseField name="key" type="string" required>
+  Builder API key
+</ResponseField>
+
+<ResponseField name="secret" type="string" required>
+  Builder API secret
+</ResponseField>
+
+<ResponseField name="passphrase" type="string" required>
+  Builder API passphrase
+</ResponseField>
+
+---
+
+### BuilderApiKeyResponse
+
+Response containing builder API key information.
+
+```typescript
+interface BuilderApiKeyResponse {
+  key: string;
+  createdAt?: string;
+  revokedAt?: string;
+}
+```
+
+<ResponseField name="key" type="string" required>
+  Builder API key
+</ResponseField>
+
+<ResponseField name="createdAt" type="string">
+  Timestamp when the key was created
+</ResponseField>
+
+<ResponseField name="revokedAt" type="string">
+  Timestamp when the key was revoked (if applicable)
+</ResponseField>
+
+---
+
+## Header Types
+
+### SimpleHeaders
+
+Basic header type for HTTP requests.
+
+```typescript
+type SimpleHeaders = Record<string, string | number | boolean>;
+```
+
+A simple key-value mapping for HTTP headers where values can be strings, numbers, or booleans.
+
+---
+
+### L1PolyHeader
+
+Layer 1 authentication headers using EIP712 signature verification.
+
+```typescript
+interface L1PolyHeader extends SimpleHeaders {
+  POLY_ADDRESS: string;
+  POLY_SIGNATURE: string;
+  POLY_TIMESTAMP: string;
+  POLY_NONCE: string;
+}
+```
+
+<ResponseField name="POLY_ADDRESS" type="string" required>
+  Ethereum address of the signer
+</ResponseField>
+
+<ResponseField name="POLY_SIGNATURE" type="string" required>
+  EIP712 signature
+</ResponseField>
+
+<ResponseField name="POLY_TIMESTAMP" type="string" required>
+  Timestamp of the request
+</ResponseField>
+
+<ResponseField name="POLY_NONCE" type="string" required>
+  Nonce for the request
+</ResponseField>
+
+#### Example
+
+```typescript
+const headers: L1PolyHeader = {
+  POLY_ADDRESS: "0x123...",
+  POLY_SIGNATURE: "0xabc...",
+  POLY_TIMESTAMP: "1735689600",
+  POLY_NONCE: "1"
+};
+```
+
+---
+
+### L2PolyHeader
+
+Layer 2 authentication headers using API key verification.
+
+```typescript
+interface L2PolyHeader extends SimpleHeaders {
+  POLY_ADDRESS: string;
+  POLY_SIGNATURE: string;
+  POLY_TIMESTAMP: string;
+  POLY_API_KEY: string;
+  POLY_PASSPHRASE: string;
+}
+```
+
+<ResponseField name="POLY_ADDRESS" type="string" required>
+  Ethereum address of the API key owner
+</ResponseField>
+
+<ResponseField name="POLY_SIGNATURE" type="string" required>
+  HMAC signature of the request
+</ResponseField>
+
+<ResponseField name="POLY_TIMESTAMP" type="string" required>
+  Timestamp of the request
+</ResponseField>
+
+<ResponseField name="POLY_API_KEY" type="string" required>
+  API key
+</ResponseField>
+
+<ResponseField name="POLY_PASSPHRASE" type="string" required>
+  API key passphrase
+</ResponseField>
+
+#### Example
+
+```typescript
+const headers: L2PolyHeader = {
+  POLY_ADDRESS: "0x123...",
+  POLY_SIGNATURE: "signature_abc",
+  POLY_TIMESTAMP: "1735689600",
+  POLY_API_KEY: "your-api-key",
+  POLY_PASSPHRASE: "your-passphrase"
+};
+```
+
+---
+
+### L2WithBuilderHeader
+
+Layer 2 headers with additional builder API key authentication.
+
+```typescript
+interface L2WithBuilderHeader extends L2PolyHeader {
+  POLY_BUILDER_API_KEY: string;
+  POLY_BUILDER_TIMESTAMP: string;
+  POLY_BUILDER_PASSPHRASE: string;
+  POLY_BUILDER_SIGNATURE: string;
+}
+```
+
+<ResponseField name="POLY_BUILDER_API_KEY" type="string" required>
+  Builder API key
+</ResponseField>
+
+<ResponseField name="POLY_BUILDER_TIMESTAMP" type="string" required>
+  Builder timestamp
+</ResponseField>
+
+<ResponseField name="POLY_BUILDER_PASSPHRASE" type="string" required>
+  Builder API passphrase
+</ResponseField>
+
+<ResponseField name="POLY_BUILDER_SIGNATURE" type="string" required>
+  Builder HMAC signature
+</ResponseField>
+
+---
+
+### L2HeaderArgs
+
+Arguments for constructing Layer 2 headers.
+
+```typescript
+interface L2HeaderArgs {
+  method: string;
+  requestPath: string;
+  body?: string;
+}
+```
+
+<ResponseField name="method" type="string" required>
+  HTTP method (GET, POST, DELETE, etc.)
+</ResponseField>
+
+<ResponseField name="requestPath" type="string" required>
+  API endpoint path
+</ResponseField>
+
+<ResponseField name="body" type="string">
+  Request body as a string (for POST/PUT requests)
+</ResponseField>
+
+#### Example
+
+```typescript
+const headerArgs: L2HeaderArgs = {
+  method: "POST",
+  requestPath: "/orders",
+  body: JSON.stringify({ order: {...} })
+};
+```
+
+---
+
+## Signature Types
+
+### SignatureType
+
+Enumeration of supported signature types.
+
+```typescript
+enum SignatureType {
+  EOA,              // ECDSA EIP712 signatures signed by EOAs
+  POLY_PROXY,       // EIP712 signatures signed by EOAs that own Polymarket Proxy wallets
+  POLY_GNOSIS_SAFE  // EIP712 signatures signed by EOAs that own Polymarket Gnosis safes
+}
+```
+
+<ResponseField name="EOA" type="number">
+  ECDSA EIP712 signatures signed by Externally Owned Accounts
+</ResponseField>
+
+<ResponseField name="POLY_PROXY" type="number">
+  EIP712 signatures signed by EOAs that own Polymarket Proxy wallets
+</ResponseField>
+
+<ResponseField name="POLY_GNOSIS_SAFE" type="number">
+  EIP712 signatures signed by EOAs that own Polymarket Gnosis safes
+</ResponseField>
+
+#### Example
+
+```typescript
+import { SignatureType } from "@polymarket/clob-client";
+
+const sigType = SignatureType.EOA;
+```
+
+---
+
+## EIP712 Types
+
+### EIP712TypedData
+
+Complete EIP712 typed data structure for signing.
+
+```typescript
+interface EIP712TypedData {
+  types: EIP712Types;
+  domain: EIP712Object;
+  message: EIP712Object;
+  primaryType: string;
+}
+```
+
+<ResponseField name="types" type="EIP712Types" required>
+  Type definitions for the typed data
+</ResponseField>
+
+<ResponseField name="domain" type="EIP712Object" required>
+  Domain separator information
+</ResponseField>
+
+<ResponseField name="message" type="EIP712Object" required>
+  The message to be signed
+</ResponseField>
+
+<ResponseField name="primaryType" type="string" required>
+  The primary type being signed
+</ResponseField>
+
+---
+
+### EIP712Types
+
+Type definitions for EIP712 typed data.
+
+```typescript
+interface EIP712Types {
+  [key: string]: EIP712Parameter[];
+}
+```
+
+Mapping of type names to their field definitions.
+
+---
+
+### EIP712Parameter
+
+Field definition for EIP712 types.
+
+```typescript
+interface EIP712Parameter {
+  name: string;
+  type: string;
+}
+```
+
+<ResponseField name="name" type="string" required>
+  Field name
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Field type (e.g., "string", "uint256", "address")
+</ResponseField>
+
+---
+
+### EIP712Object
+
+Generic EIP712 object.
+
+```typescript
+interface EIP712Object {
+  [key: string]: EIP712ObjectValue;
+}
+
+type EIP712ObjectValue = string | number | EIP712Object;
+```
+
+A flexible object structure for EIP712 messages, domains, and nested objects.
+
+---
+
+### MessageTypes
+
+Message type definitions including EIP712Domain.
+
+```typescript
+interface MessageTypes {
+  [additionalProperties: string]: MessageTypeProperty[];
+  EIP712Domain: MessageTypeProperty[];
+}
+```
+
+<ResponseField name="EIP712Domain" type="MessageTypeProperty[]" required>
+  Required EIP712Domain type definition
+</ResponseField>
+
+---
+
+### MessageTypeProperty
+
+Property definition for message types.
+
+```typescript
+interface MessageTypeProperty {
+  name: string;
+  type: string;
+}
+```
+
+<ResponseField name="name" type="string" required>
+  Property name
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Property type
+</ResponseField>
+
+---
+
+## User Status Types
+
+### BanStatus
+
+User ban status information.
+
+```typescript
+interface BanStatus {
+  closed_only: boolean;
+}
+```
+
+<ResponseField name="closed_only" type="boolean" required>
+  Whether the user can only close existing positions (cannot open new ones)
+</ResponseField>
+
+#### Example
+
+```typescript
+const status: BanStatus = {
+  closed_only: false
+};
+```

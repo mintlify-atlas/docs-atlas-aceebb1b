@@ -1,0 +1,592 @@
+---
+title: 'OrderBuilder'
+description: 'Complete reference for the OrderBuilder class - utility for creating and signing orders'
+---
+
+## Overview
+
+The `OrderBuilder` class is a utility for building and signing orders. It's automatically instantiated within `ClobClient` and accessible via `client.orderBuilder`, but can also be used independently.
+
+## Constructor
+
+```typescript
+new OrderBuilder(
+  signer: ClobSigner,
+  chainId: Chain,
+  signatureType?: SignatureType,
+  funderAddress?: string,
+  getSigner?: () => Promise<ClobSigner> | ClobSigner
+)
+```
+
+<ParamField path="signer" type="ClobSigner" required>
+  Ethers Wallet or Viem WalletClient for signing orders
+</ParamField>
+
+<ParamField path="chainId" type="Chain" required>
+  Blockchain network ID (Chain.POLYGON = 137, Chain.AMOY = 80002)
+</ParamField>
+
+<ParamField path="signatureType" type="SignatureType">
+  Type of signature (defaults to SignatureType.EOA)
+  - SignatureType.EOA (0): Externally Owned Account
+  - SignatureType.POLY_PROXY (1): Polymarket Proxy Wallet
+  - SignatureType.POLY_GNOSIS_SAFE (2): Gnosis Safe
+</ParamField>
+
+<ParamField path="funderAddress" type="string">
+  Address holding funds (for proxy/smart contract wallets). Defaults to signer address.
+</ParamField>
+
+<ParamField path="getSigner" type="() => Promise<ClobSigner> | ClobSigner">
+  Function to dynamically resolve the signer (useful for smart contract wallets)
+</ParamField>
+
+## Properties
+
+<ResponseField name="signer" type="ClobSigner">
+  The signer instance used for signing orders
+</ResponseField>
+
+<ResponseField name="chainId" type="Chain">
+  The blockchain network ID
+</ResponseField>
+
+<ResponseField name="signatureType" type="SignatureType">
+  The signature type used for signing (EOA, POLY_PROXY, or POLY_GNOSIS_SAFE)
+</ResponseField>
+
+<ResponseField name="funderAddress" type="string">
+  The address holding funds (for proxy wallets)
+</ResponseField>
+
+## Methods
+
+### buildOrder
+
+Build and sign a limit order.
+
+```typescript
+async buildOrder(
+  userOrder: UserOrder,
+  options: CreateOrderOptions
+): Promise<SignedOrder>
+```
+
+<ParamField path="userOrder" type="UserOrder" required>
+  <Expandable title="UserOrder properties">
+    <ParamField path="tokenID" type="string" required>
+      Token ID to trade
+    </ParamField>
+    <ParamField path="price" type="number" required>
+      Limit price (0 to 1)
+    </ParamField>
+    <ParamField path="size" type="number" required>
+      Order size in tokens
+    </ParamField>
+    <ParamField path="side" type="Side" required>
+      Side.BUY or Side.SELL
+    </ParamField>
+    <ParamField path="feeRateBps" type="number">
+      Fee rate in basis points
+    </ParamField>
+    <ParamField path="nonce" type="number">
+      Nonce for onchain cancellation
+    </ParamField>
+    <ParamField path="expiration" type="number">
+      Expiration timestamp (Unix seconds)
+    </ParamField>
+    <ParamField path="taker" type="string">
+      Taker address (0x0000000000000000000000000000000000000000 for public)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="options" type="CreateOrderOptions" required>
+  <Expandable title="CreateOrderOptions properties">
+    <ParamField path="tickSize" type="TickSize" required>
+      Minimum tick size: "0.1" | "0.01" | "0.001" | "0.0001"
+    </ParamField>
+    <ParamField path="negRisk" type="boolean">
+      Whether this is a neg-risk market (uses different exchange contract)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<SignedOrder>">
+  Signed order ready to be posted
+  <Expandable title="SignedOrder properties">
+    <ResponseField name="salt" type="string">
+      Random salt for uniqueness
+    </ResponseField>
+    <ResponseField name="maker" type="string">
+      Maker address (funder address)
+    </ResponseField>
+    <ResponseField name="signer" type="string">
+      Signer address
+    </ResponseField>
+    <ResponseField name="taker" type="string">
+      Taker address
+    </ResponseField>
+    <ResponseField name="tokenId" type="string">
+      Token ID
+    </ResponseField>
+    <ResponseField name="makerAmount" type="string">
+      Maker amount in wei (6 decimals)
+    </ResponseField>
+    <ResponseField name="takerAmount" type="string">
+      Taker amount in wei (6 decimals)
+    </ResponseField>
+    <ResponseField name="side" type="Side">
+      Order side
+    </ResponseField>
+    <ResponseField name="expiration" type="string">
+      Expiration timestamp
+    </ResponseField>
+    <ResponseField name="nonce" type="string">
+      Nonce value
+    </ResponseField>
+    <ResponseField name="feeRateBps" type="string">
+      Fee rate in basis points
+    </ResponseField>
+    <ResponseField name="signatureType" type="SignatureType">
+      Signature type used
+    </ResponseField>
+    <ResponseField name="signature" type="string">
+      EIP-712 signature
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+```typescript
+import { OrderBuilder } from '@polymarket/clob-client';
+import { ethers } from 'ethers';
+import { Chain, Side, SignatureType } from '@polymarket/clob-client';
+
+const wallet = new ethers.Wallet(privateKey);
+const builder = new OrderBuilder(
+  wallet,
+  Chain.POLYGON,
+  SignatureType.EOA
+);
+
+const signedOrder = await builder.buildOrder(
+  {
+    tokenID: '123456789',
+    price: 0.52,
+    size: 100,
+    side: Side.BUY,
+  },
+  {
+    tickSize: '0.01',
+    negRisk: false,
+  }
+);
+
+console.log('Signed order:', signedOrder);
+```
+
+---
+
+### buildMarketOrder
+
+Build and sign a market order.
+
+```typescript
+async buildMarketOrder(
+  userMarketOrder: UserMarketOrder,
+  options: CreateOrderOptions
+): Promise<SignedOrder>
+```
+
+<ParamField path="userMarketOrder" type="UserMarketOrder" required>
+  <Expandable title="UserMarketOrder properties">
+    <ParamField path="tokenID" type="string" required>
+      Token ID to trade
+    </ParamField>
+    <ParamField path="amount" type="number" required>
+      BUY: dollar amount to spend, SELL: shares to sell
+    </ParamField>
+    <ParamField path="side" type="Side" required>
+      Side.BUY or Side.SELL
+    </ParamField>
+    <ParamField path="price" type="number">
+      Limit price for market order (auto-calculated if omitted)
+    </ParamField>
+    <ParamField path="orderType" type="OrderType.FOK | OrderType.FAK">
+      FOK (Fill or Kill) or FAK (Fill and Kill)
+    </ParamField>
+    <ParamField path="feeRateBps" type="number">
+      Fee rate in basis points
+    </ParamField>
+    <ParamField path="nonce" type="number">
+      Nonce for onchain cancellation
+    </ParamField>
+    <ParamField path="taker" type="string">
+      Taker address
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="options" type="CreateOrderOptions" required>
+  <Expandable title="properties">
+    <ParamField path="tickSize" type="TickSize" required>
+      Minimum tick size
+    </ParamField>
+    <ParamField path="negRisk" type="boolean">
+      Whether this is a neg-risk market
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<SignedOrder>">
+  Signed market order ready to be posted
+</ResponseField>
+
+**Example:**
+```typescript
+// Market buy for $100
+const marketOrder = await builder.buildMarketOrder(
+  {
+    tokenID: '123456789',
+    amount: 100,
+    side: Side.BUY,
+    price: 0.55, // Maximum price willing to pay
+    orderType: OrderType.FOK,
+  },
+  {
+    tickSize: '0.01',
+    negRisk: false,
+  }
+);
+```
+
+## Helper Functions
+
+The OrderBuilder uses several helper functions internally. These are exported from `order-builder/helpers.ts`:
+
+### ROUNDING_CONFIG
+
+Rounding configuration for different tick sizes.
+
+```typescript
+const ROUNDING_CONFIG: Record<TickSize, RoundConfig> = {
+  "0.1": { price: 1, size: 2, amount: 3 },
+  "0.01": { price: 2, size: 2, amount: 4 },
+  "0.001": { price: 3, size: 2, amount: 5 },
+  "0.0001": { price: 4, size: 2, amount: 6 },
+}
+```
+
+Each config specifies decimal places for:
+- `price`: Price rounding
+- `size`: Size rounding
+- `amount`: Amount rounding (price × size)
+
+---
+
+### getOrderRawAmounts
+
+Calculate raw maker and taker amounts for a limit order.
+
+```typescript
+function getOrderRawAmounts(
+  side: Side,
+  size: number,
+  price: number,
+  roundConfig: RoundConfig
+): {
+  side: UtilsSide;
+  rawMakerAmt: number;
+  rawTakerAmt: number;
+}
+```
+
+<ParamField path="side" type="Side" required>
+  BUY or SELL
+</ParamField>
+
+<ParamField path="size" type="number" required>
+  Order size
+</ParamField>
+
+<ParamField path="price" type="number" required>
+  Order price
+</ParamField>
+
+<ParamField path="roundConfig" type="RoundConfig" required>
+  Rounding configuration for the tick size
+</ParamField>
+
+**Logic:**
+- **BUY orders**: Taker amount = size (tokens to receive), Maker amount = size × price (USDC to pay)
+- **SELL orders**: Maker amount = size (tokens to give), Taker amount = size × price (USDC to receive)
+
+---
+
+### getMarketOrderRawAmounts
+
+Calculate raw amounts for a market order.
+
+```typescript
+function getMarketOrderRawAmounts(
+  side: Side,
+  amount: number,
+  price: number,
+  roundConfig: RoundConfig
+): {
+  side: UtilsSide;
+  rawMakerAmt: number;
+  rawTakerAmt: number;
+}
+```
+
+**Logic:**
+- **BUY orders**: Amount is dollar value, calculates tokens = amount / price
+- **SELL orders**: Amount is tokens, calculates USDC = amount × price
+
+---
+
+### calculateBuyMarketPrice
+
+Calculate execution price for a market buy.
+
+```typescript
+function calculateBuyMarketPrice(
+  positions: OrderSummary[],
+  amountToMatch: number,
+  orderType: OrderType
+): number
+```
+
+<ParamField path="positions" type="OrderSummary[]" required>
+  Array of ask orders from order book (sorted by price)
+</ParamField>
+
+<ParamField path="amountToMatch" type="number" required>
+  Dollar amount to buy
+</ParamField>
+
+<ParamField path="orderType" type="OrderType" required>
+  FOK or FAK
+</ParamField>
+
+<ResponseField name="return" type="number">
+  Worst execution price needed to fill the order
+</ResponseField>
+
+**Example:**
+```typescript
+import { calculateBuyMarketPrice } from '@polymarket/clob-client/order-builder/helpers';
+import { OrderType } from '@polymarket/clob-client';
+
+const asks = [
+  { price: '0.5', size: '100' },
+  { price: '0.55', size: '100' },
+  { price: '0.6', size: '100' },
+];
+
+// To buy $150 worth:
+// First $50 at 0.5, next $55 at 0.55, next $60 at 0.6
+// Reaches $150 at second level (0.55)
+const price = calculateBuyMarketPrice(asks, 150, OrderType.FOK);
+console.log('Execution price:', price); // 0.55
+```
+
+---
+
+### calculateSellMarketPrice
+
+Calculate execution price for a market sell.
+
+```typescript
+function calculateSellMarketPrice(
+  positions: OrderSummary[],
+  amountToMatch: number,
+  orderType: OrderType
+): number
+```
+
+<ParamField path="positions" type="OrderSummary[]" required>
+  Array of bid orders from order book (sorted by price)
+</ParamField>
+
+<ParamField path="amountToMatch" type="number" required>
+  Number of shares to sell
+</ParamField>
+
+<ParamField path="orderType" type="OrderType" required>
+  FOK or FAK
+</ParamField>
+
+<ResponseField name="return" type="number">
+  Worst execution price needed to fill the order
+</ResponseField>
+
+**Example:**
+```typescript
+import { calculateSellMarketPrice } from '@polymarket/clob-client/order-builder/helpers';
+
+const bids = [
+  { price: '0.4', size: '100' },
+  { price: '0.45', size: '100' },
+  { price: '0.5', size: '100' },
+];
+
+// Selling 250 shares fills all 3 levels
+const price = calculateSellMarketPrice(bids, 250, OrderType.FOK);
+console.log('Execution price:', price); // 0.4 (worst price)
+```
+
+---
+
+### buildOrder
+
+Low-level function to build and sign an order.
+
+```typescript
+async function buildOrder(
+  signer: ClobSigner,
+  exchangeAddress: string,
+  chainId: number,
+  orderData: OrderData
+): Promise<SignedOrder>
+```
+
+This is typically not used directly - use `OrderBuilder.buildOrder()` instead.
+
+## Usage with ClobClient
+
+When using `ClobClient`, you typically don't need to interact with `OrderBuilder` directly:
+
+```typescript
+import { ClobClient } from '@polymarket/clob-client';
+
+const client = new ClobClient(host, chainId, signer, creds);
+
+// OrderBuilder is used internally by createOrder()
+const order = await client.createOrder({
+  tokenID: '123456789',
+  price: 0.52,
+  size: 100,
+  side: Side.BUY,
+});
+
+// Access OrderBuilder directly if needed
+const builder = client.orderBuilder;
+console.log('Signature type:', builder.signatureType);
+```
+
+## Standalone Usage
+
+You can use `OrderBuilder` independently without `ClobClient`:
+
+```typescript
+import { OrderBuilder } from '@polymarket/clob-client';
+import { ethers } from 'ethers';
+import { Chain, Side, SignatureType } from '@polymarket/clob-client';
+
+const wallet = new ethers.Wallet(privateKey);
+const builder = new OrderBuilder(
+  wallet,
+  Chain.POLYGON,
+  SignatureType.EOA
+);
+
+// Build order
+const order = await builder.buildOrder(
+  {
+    tokenID: '123456789',
+    price: 0.52,
+    size: 100,
+    side: Side.BUY,
+  },
+  {
+    tickSize: '0.01',
+    negRisk: false,
+  }
+);
+
+// Sign and submit manually
+// ... your custom submission logic
+```
+
+## Smart Contract Wallet Support
+
+For dynamic signer resolution (e.g., smart contract wallets):
+
+```typescript
+import { OrderBuilder } from '@polymarket/clob-client';
+import { Chain, SignatureType } from '@polymarket/clob-client';
+
+// Function that returns fresh signer
+const getSigner = async () => {
+  // Your logic to get current signer
+  return await getSafeWalletSigner();
+};
+
+const builder = new OrderBuilder(
+  initialSigner,
+  Chain.POLYGON,
+  SignatureType.POLY_GNOSIS_SAFE,
+  proxyAddress,  // Address holding the funds
+  getSigner      // Dynamic signer function
+);
+
+// OrderBuilder will use getSigner() to get fresh signer on each build
+const order = await builder.buildOrder(userOrder, options);
+```
+
+## Complete Example
+
+```typescript
+import { OrderBuilder } from '@polymarket/clob-client';
+import { ethers } from 'ethers';
+import { Chain, Side, SignatureType } from '@polymarket/clob-client';
+
+// Setup
+const privateKey = process.env.PRIVATE_KEY!;
+const wallet = new ethers.Wallet(privateKey);
+
+const builder = new OrderBuilder(
+  wallet,
+  Chain.POLYGON,
+  SignatureType.EOA
+);
+
+// Build a limit order
+const limitOrder = await builder.buildOrder(
+  {
+    tokenID: '123456789',
+    price: 0.52,
+    size: 100,
+    side: Side.BUY,
+    expiration: Math.floor(Date.now() / 1000) + 86400, // 24 hours
+  },
+  {
+    tickSize: '0.01',
+    negRisk: false,
+  }
+);
+
+console.log('Limit order signed');
+console.log('Maker amount:', limitOrder.makerAmount);
+console.log('Taker amount:', limitOrder.takerAmount);
+
+// Build a market order
+const marketOrder = await builder.buildMarketOrder(
+  {
+    tokenID: '123456789',
+    amount: 100, // $100 worth
+    side: Side.BUY,
+    price: 0.55, // Max price
+  },
+  {
+    tickSize: '0.01',
+    negRisk: false,
+  }
+);
+
+console.log('Market order signed');
+```

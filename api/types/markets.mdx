@@ -1,0 +1,640 @@
+---
+title: "Market Types"
+description: "Market and trading-related type definitions for the Polymarket CLOB Client"
+---
+
+## Market Data Types
+
+### MarketPrice
+
+Represents a price point in time for a market.
+
+```typescript
+interface MarketPrice {
+  t: number;  // timestamp
+  p: number;  // price
+}
+```
+
+<ResponseField name="t" type="number" required>
+  Unix timestamp in seconds
+</ResponseField>
+
+<ResponseField name="p" type="number" required>
+  Price at the given timestamp
+</ResponseField>
+
+#### Example
+
+```typescript
+const pricePoint: MarketPrice = {
+  t: 1735689600,
+  p: 0.52
+};
+```
+
+---
+
+### OrderBookSummary
+
+Complete order book summary for a market.
+
+```typescript
+interface OrderBookSummary {
+  market: string;
+  asset_id: string;
+  timestamp: string;
+  bids: OrderSummary[];
+  asks: OrderSummary[];
+  min_order_size: string;
+  tick_size: string;
+  neg_risk: boolean;
+  last_trade_price: string;
+  hash: string;
+}
+```
+
+<ResponseField name="market" type="string" required>
+  Market condition ID
+</ResponseField>
+
+<ResponseField name="asset_id" type="string" required>
+  Asset/token ID for the outcome
+</ResponseField>
+
+<ResponseField name="timestamp" type="string" required>
+  Timestamp of the order book snapshot
+</ResponseField>
+
+<ResponseField name="bids" type="OrderSummary[]" required>
+  Array of bid orders (buy orders)
+</ResponseField>
+
+<ResponseField name="asks" type="OrderSummary[]" required>
+  Array of ask orders (sell orders)
+</ResponseField>
+
+<ResponseField name="min_order_size" type="string" required>
+  Minimum order size for this market
+</ResponseField>
+
+<ResponseField name="tick_size" type="string" required>
+  Tick size for price increments
+</ResponseField>
+
+<ResponseField name="neg_risk" type="boolean" required>
+  Whether this is a negative risk market
+</ResponseField>
+
+<ResponseField name="last_trade_price" type="string" required>
+  Price of the last executed trade
+</ResponseField>
+
+<ResponseField name="hash" type="string" required>
+  Hash of the order book state
+</ResponseField>
+
+#### Example
+
+```typescript
+const orderBook: OrderBookSummary = {
+  market: "0xabc...",
+  asset_id: "0x123...",
+  timestamp: "2025-01-01T00:00:00Z",
+  bids: [
+    { price: "0.51", size: "100" },
+    { price: "0.50", size: "200" }
+  ],
+  asks: [
+    { price: "0.52", size: "150" },
+    { price: "0.53", size: "100" }
+  ],
+  min_order_size: "1",
+  tick_size: "0.01",
+  neg_risk: false,
+  last_trade_price: "0.52",
+  hash: "0xdef..."
+};
+```
+
+---
+
+### OrderSummary
+
+Price level summary in an order book.
+
+```typescript
+interface OrderSummary {
+  price: string;
+  size: string;
+}
+```
+
+<ResponseField name="price" type="string" required>
+  Price level
+</ResponseField>
+
+<ResponseField name="size" type="string" required>
+  Total size available at this price level
+</ResponseField>
+
+---
+
+### Trade
+
+Represents a completed trade.
+
+```typescript
+interface Trade {
+  id: string;
+  taker_order_id: string;
+  market: string;
+  asset_id: string;
+  side: Side;
+  size: string;
+  fee_rate_bps: string;
+  price: string;
+  status: string;
+  match_time: string;
+  last_update: string;
+  outcome: string;
+  bucket_index: number;
+  owner: string;
+  maker_address: string;
+  maker_orders: MakerOrder[];
+  transaction_hash: string;
+  trader_side: "TAKER" | "MAKER";
+}
+```
+
+<ResponseField name="id" type="string" required>
+  Unique trade identifier
+</ResponseField>
+
+<ResponseField name="taker_order_id" type="string" required>
+  Order ID of the taker
+</ResponseField>
+
+<ResponseField name="market" type="string" required>
+  Market condition ID
+</ResponseField>
+
+<ResponseField name="asset_id" type="string" required>
+  Asset/token ID being traded
+</ResponseField>
+
+<ResponseField name="side" type="Side" required>
+  Side of the trade (BUY or SELL)
+</ResponseField>
+
+<ResponseField name="size" type="string" required>
+  Size of the trade
+</ResponseField>
+
+<ResponseField name="fee_rate_bps" type="string" required>
+  Fee rate in basis points
+</ResponseField>
+
+<ResponseField name="price" type="string" required>
+  Execution price
+</ResponseField>
+
+<ResponseField name="status" type="string" required>
+  Trade status
+</ResponseField>
+
+<ResponseField name="match_time" type="string" required>
+  Timestamp when the trade was matched
+</ResponseField>
+
+<ResponseField name="last_update" type="string" required>
+  Timestamp of last update
+</ResponseField>
+
+<ResponseField name="outcome" type="string" required>
+  Outcome name (e.g., "Yes", "No")
+</ResponseField>
+
+<ResponseField name="bucket_index" type="number" required>
+  Index for time bucketing
+</ResponseField>
+
+<ResponseField name="owner" type="string" required>
+  Owner address
+</ResponseField>
+
+<ResponseField name="maker_address" type="string" required>
+  Maker's address
+</ResponseField>
+
+<ResponseField name="maker_orders" type="MakerOrder[]" required>
+  Array of maker orders that filled this trade
+</ResponseField>
+
+<ResponseField name="transaction_hash" type="string" required>
+  Blockchain transaction hash
+</ResponseField>
+
+<ResponseField name="trader_side" type="'TAKER' | 'MAKER'" required>
+  Which side the trader was on (TAKER or MAKER)
+</ResponseField>
+
+#### Example
+
+```typescript
+const trade: Trade = {
+  id: "0x789...",
+  taker_order_id: "0x456...",
+  market: "0xabc...",
+  asset_id: "0x123...",
+  side: Side.BUY,
+  size: "50",
+  fee_rate_bps: "5",
+  price: "0.52",
+  status: "MATCHED",
+  match_time: "2025-01-01T00:00:00Z",
+  last_update: "2025-01-01T00:00:01Z",
+  outcome: "Yes",
+  bucket_index: 123,
+  owner: "0xowner...",
+  maker_address: "0xmaker...",
+  maker_orders: [],
+  transaction_hash: "0xtx...",
+  trader_side: "TAKER"
+};
+```
+
+---
+
+### MarketTradeEvent
+
+Real-time trade event with market and user information.
+
+```typescript
+interface MarketTradeEvent {
+  event_type: string;
+  market: {
+    condition_id: string;
+    asset_id: string;
+    question: string;
+    icon: string;
+    slug: string;
+  };
+  user: {
+    address: string;
+    username: string;
+    profile_picture: string;
+    optimized_profile_picture: string;
+    pseudonym: string;
+  };
+  side: Side;
+  size: string;
+  fee_rate_bps: string;
+  price: string;
+  outcome: string;
+  outcome_index: number;
+  transaction_hash: string;
+  timestamp: string;
+}
+```
+
+<ResponseField name="event_type" type="string" required>
+  Type of event
+</ResponseField>
+
+<ResponseField name="market" type="object" required>
+  Market information including condition ID, asset ID, question, icon, and slug
+</ResponseField>
+
+<ResponseField name="user" type="object" required>
+  User information including address, username, profile pictures, and pseudonym
+</ResponseField>
+
+<ResponseField name="side" type="Side" required>
+  Trade side (BUY or SELL)
+</ResponseField>
+
+<ResponseField name="size" type="string" required>
+  Trade size
+</ResponseField>
+
+<ResponseField name="fee_rate_bps" type="string" required>
+  Fee rate in basis points
+</ResponseField>
+
+<ResponseField name="price" type="string" required>
+  Trade price
+</ResponseField>
+
+<ResponseField name="outcome" type="string" required>
+  Outcome name
+</ResponseField>
+
+<ResponseField name="outcome_index" type="number" required>
+  Index of the outcome
+</ResponseField>
+
+<ResponseField name="transaction_hash" type="string" required>
+  Transaction hash
+</ResponseField>
+
+<ResponseField name="timestamp" type="string" required>
+  Timestamp of the trade
+</ResponseField>
+
+---
+
+## Query Parameters
+
+### TradeParams
+
+Filter parameters for querying trades.
+
+```typescript
+interface TradeParams {
+  id?: string;
+  maker_address?: string;
+  market?: string;
+  asset_id?: string;
+  before?: string;
+  after?: string;
+}
+```
+
+<ResponseField name="id" type="string">
+  Filter by trade ID
+</ResponseField>
+
+<ResponseField name="maker_address" type="string">
+  Filter by maker address
+</ResponseField>
+
+<ResponseField name="market" type="string">
+  Filter by market condition ID
+</ResponseField>
+
+<ResponseField name="asset_id" type="string">
+  Filter by asset/token ID
+</ResponseField>
+
+<ResponseField name="before" type="string">
+  Get trades before this cursor
+</ResponseField>
+
+<ResponseField name="after" type="string">
+  Get trades after this cursor
+</ResponseField>
+
+#### Example
+
+```typescript
+const params: TradeParams = {
+  market: "0xabc...",
+  maker_address: "0x123...",
+  after: "cursor_123"
+};
+```
+
+---
+
+### PriceHistoryFilterParams
+
+Filter parameters for querying price history.
+
+```typescript
+interface PriceHistoryFilterParams {
+  market?: string;
+  startTs?: number;
+  endTs?: number;
+  fidelity?: number;
+  interval?: PriceHistoryInterval;
+}
+
+enum PriceHistoryInterval {
+  MAX = "max",
+  ONE_WEEK = "1w",
+  ONE_DAY = "1d",
+  SIX_HOURS = "6h",
+  ONE_HOUR = "1h"
+}
+```
+
+<ResponseField name="market" type="string">
+  Market condition ID
+</ResponseField>
+
+<ResponseField name="startTs" type="number">
+  Start timestamp (Unix seconds)
+</ResponseField>
+
+<ResponseField name="endTs" type="number">
+  End timestamp (Unix seconds)
+</ResponseField>
+
+<ResponseField name="fidelity" type="number">
+  Number of data points to return
+</ResponseField>
+
+<ResponseField name="interval" type="PriceHistoryInterval">
+  Time interval for price aggregation
+</ResponseField>
+
+#### Example
+
+```typescript
+const params: PriceHistoryFilterParams = {
+  market: "0xabc...",
+  startTs: 1735689600,
+  endTs: 1735776000,
+  interval: PriceHistoryInterval.ONE_HOUR
+};
+```
+
+---
+
+### BookParams
+
+Parameters for fetching order book by side.
+
+```typescript
+interface BookParams {
+  token_id: string;
+  side: Side;
+}
+```
+
+<ResponseField name="token_id" type="string" required>
+  Token/asset ID
+</ResponseField>
+
+<ResponseField name="side" type="Side" required>
+  Order book side (BUY or SELL)
+</ResponseField>
+
+---
+
+## Configuration Types
+
+### TickSizes
+
+Mapping of token IDs to their tick sizes.
+
+```typescript
+interface TickSizes {
+  [tokenId: string]: TickSize;
+}
+
+type TickSize = "0.1" | "0.01" | "0.001" | "0.0001";
+```
+
+#### Example
+
+```typescript
+const tickSizes: TickSizes = {
+  "0x123...": "0.01",
+  "0x456...": "0.001"
+};
+```
+
+---
+
+### NegRisk
+
+Mapping of token IDs to their negative risk status.
+
+```typescript
+interface NegRisk {
+  [tokenId: string]: boolean;
+}
+```
+
+#### Example
+
+```typescript
+const negRisk: NegRisk = {
+  "0x123...": false,
+  "0x456...": true
+};
+```
+
+---
+
+### RoundConfig
+
+Rounding configuration for order parameters.
+
+```typescript
+interface RoundConfig {
+  readonly price: number;
+  readonly size: number;
+  readonly amount: number;
+}
+```
+
+<ResponseField name="price" type="number" required>
+  Number of decimal places for price
+</ResponseField>
+
+<ResponseField name="size" type="number" required>
+  Number of decimal places for size
+</ResponseField>
+
+<ResponseField name="amount" type="number" required>
+  Number of decimal places for amount
+</ResponseField>
+
+---
+
+## Enums
+
+### Chain
+
+Supported blockchain networks.
+
+```typescript
+enum Chain {
+  POLYGON = 137,
+  AMOY = 80002
+}
+```
+
+<ResponseField name="POLYGON" type="number">
+  Polygon mainnet (chain ID: 137)
+</ResponseField>
+
+<ResponseField name="AMOY" type="number">
+  Polygon Amoy testnet (chain ID: 80002)
+</ResponseField>
+
+#### Example
+
+```typescript
+import { Chain } from "@polymarket/clob-client";
+
+const network = Chain.POLYGON;
+```
+
+---
+
+### AssetType
+
+Types of assets that can be traded.
+
+```typescript
+enum AssetType {
+  COLLATERAL = "COLLATERAL",
+  CONDITIONAL = "CONDITIONAL"
+}
+```
+
+<ResponseField name="COLLATERAL" type="string">
+  Collateral token (e.g., USDC)
+</ResponseField>
+
+<ResponseField name="CONDITIONAL" type="string">
+  Conditional token (outcome tokens)
+</ResponseField>
+
+---
+
+## Pagination
+
+### PaginationPayload
+
+Generic pagination response wrapper.
+
+```typescript
+interface PaginationPayload {
+  readonly limit: number;
+  readonly count: number;
+  readonly next_cursor: string;
+  readonly data: any[];
+}
+```
+
+<ResponseField name="limit" type="number" required>
+  Maximum number of items per page
+</ResponseField>
+
+<ResponseField name="count" type="number" required>
+  Number of items in the current page
+</ResponseField>
+
+<ResponseField name="next_cursor" type="string" required>
+  Cursor for fetching the next page
+</ResponseField>
+
+<ResponseField name="data" type="any[]" required>
+  Array of data items
+</ResponseField>
+
+#### Example
+
+```typescript
+const response: PaginationPayload = {
+  limit: 50,
+  count: 25,
+  next_cursor: "cursor_abc123",
+  data: [/* ... */]
+};
+```

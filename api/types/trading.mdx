@@ -1,0 +1,685 @@
+---
+title: "Trading Types"
+description: "Trading and balance-related type definitions for the Polymarket CLOB Client"
+---
+
+## Balance & Allowance Types
+
+### BalanceAllowanceParams
+
+Parameters for querying balance and allowance.
+
+```typescript
+interface BalanceAllowanceParams {
+  asset_type: AssetType;
+  token_id?: string;
+}
+
+enum AssetType {
+  COLLATERAL = "COLLATERAL",
+  CONDITIONAL = "CONDITIONAL"
+}
+```
+
+<ResponseField name="asset_type" type="AssetType" required>
+  Type of asset (COLLATERAL or CONDITIONAL)
+</ResponseField>
+
+<ResponseField name="token_id" type="string">
+  Token ID (required for CONDITIONAL assets)
+</ResponseField>
+
+#### Example
+
+```typescript
+// Query USDC collateral balance
+const collateralParams: BalanceAllowanceParams = {
+  asset_type: AssetType.COLLATERAL
+};
+
+// Query conditional token balance
+const conditionalParams: BalanceAllowanceParams = {
+  asset_type: AssetType.CONDITIONAL,
+  token_id: "0x123..."
+};
+```
+
+---
+
+### BalanceAllowanceResponse
+
+Response containing balance and allowance information.
+
+```typescript
+interface BalanceAllowanceResponse {
+  balance: string;
+  allowance: string;
+}
+```
+
+<ResponseField name="balance" type="string" required>
+  Current token balance (in wei/smallest unit)
+</ResponseField>
+
+<ResponseField name="allowance" type="string" required>
+  Approved allowance for the CLOB contract (in wei/smallest unit)
+</ResponseField>
+
+#### Example
+
+```typescript
+const response: BalanceAllowanceResponse = {
+  balance: "1000000000",    // 1000 USDC (6 decimals)
+  allowance: "1000000000000" // Large allowance
+};
+```
+
+---
+
+## Fee Types
+
+### FeeRates
+
+Mapping of token IDs to their fee rates.
+
+```typescript
+interface FeeRates {
+  [tokenId: string]: number;
+}
+```
+
+Each value represents the fee rate in basis points (bps) for the corresponding token.
+
+#### Example
+
+```typescript
+const feeRates: FeeRates = {
+  "0x123...": 5,   // 0.05% fee (5 basis points)
+  "0x456...": 10   // 0.10% fee (10 basis points)
+};
+```
+
+---
+
+## Rewards Types
+
+### UserEarning
+
+Daily earnings for a user on a specific market.
+
+```typescript
+interface UserEarning {
+  date: string;
+  condition_id: string;
+  asset_address: string;
+  maker_address: string;
+  earnings: number;
+  asset_rate: number;
+}
+```
+
+<ResponseField name="date" type="string" required>
+  Date of the earnings (ISO 8601 format)
+</ResponseField>
+
+<ResponseField name="condition_id" type="string" required>
+  Market condition ID
+</ResponseField>
+
+<ResponseField name="asset_address" type="string" required>
+  Reward asset address
+</ResponseField>
+
+<ResponseField name="maker_address" type="string" required>
+  Maker's address
+</ResponseField>
+
+<ResponseField name="earnings" type="number" required>
+  Earnings amount for the day
+</ResponseField>
+
+<ResponseField name="asset_rate" type="number" required>
+  Exchange rate of the asset
+</ResponseField>
+
+---
+
+### TotalUserEarning
+
+Total earnings across all markets for a user.
+
+```typescript
+interface TotalUserEarning {
+  date: string;
+  asset_address: string;
+  maker_address: string;
+  earnings: number;
+  asset_rate: number;
+}
+```
+
+<ResponseField name="date" type="string" required>
+  Date of the earnings
+</ResponseField>
+
+<ResponseField name="asset_address" type="string" required>
+  Reward asset address
+</ResponseField>
+
+<ResponseField name="maker_address" type="string" required>
+  Maker's address
+</ResponseField>
+
+<ResponseField name="earnings" type="number" required>
+  Total earnings for the day
+</ResponseField>
+
+<ResponseField name="asset_rate" type="number" required>
+  Exchange rate of the asset
+</ResponseField>
+
+---
+
+### RewardsPercentages
+
+Mapping of markets to their reward percentage allocations.
+
+```typescript
+interface RewardsPercentages {
+  [market: string]: number;
+}
+```
+
+#### Example
+
+```typescript
+const percentages: RewardsPercentages = {
+  "0xabc...": 25.5,  // 25.5% of rewards
+  "0xdef...": 30.0   // 30.0% of rewards
+};
+```
+
+---
+
+### Token
+
+Token information with price.
+
+```typescript
+interface Token {
+  token_id: string;
+  outcome: string;
+  price: number;
+}
+```
+
+<ResponseField name="token_id" type="string" required>
+  Token/asset ID
+</ResponseField>
+
+<ResponseField name="outcome" type="string" required>
+  Outcome name (e.g., "Yes", "No")
+</ResponseField>
+
+<ResponseField name="price" type="number" required>
+  Current price
+</ResponseField>
+
+---
+
+### RewardsConfig
+
+Configuration for a rewards program.
+
+```typescript
+interface RewardsConfig {
+  asset_address: string;
+  start_date: string;
+  end_date: string;
+  rate_per_day: number;
+  total_rewards: number;
+}
+```
+
+<ResponseField name="asset_address" type="string" required>
+  Address of the reward token
+</ResponseField>
+
+<ResponseField name="start_date" type="string" required>
+  Start date of the rewards program
+</ResponseField>
+
+<ResponseField name="end_date" type="string" required>
+  End date of the rewards program
+</ResponseField>
+
+<ResponseField name="rate_per_day" type="number" required>
+  Daily reward distribution rate
+</ResponseField>
+
+<ResponseField name="total_rewards" type="number" required>
+  Total amount of rewards in the program
+</ResponseField>
+
+---
+
+### MarketReward
+
+Reward information for a specific market.
+
+```typescript
+interface MarketReward {
+  condition_id: string;
+  question: string;
+  market_slug: string;
+  event_slug: string;
+  image: string;
+  rewards_max_spread: number;
+  rewards_min_size: number;
+  tokens: Token[];
+  rewards_config: RewardsConfig[];
+}
+```
+
+<ResponseField name="condition_id" type="string" required>
+  Market condition ID
+</ResponseField>
+
+<ResponseField name="question" type="string" required>
+  Market question
+</ResponseField>
+
+<ResponseField name="market_slug" type="string" required>
+  URL slug for the market
+</ResponseField>
+
+<ResponseField name="event_slug" type="string" required>
+  URL slug for the event
+</ResponseField>
+
+<ResponseField name="image" type="string" required>
+  Market image URL
+</ResponseField>
+
+<ResponseField name="rewards_max_spread" type="number" required>
+  Maximum spread allowed for rewards eligibility
+</ResponseField>
+
+<ResponseField name="rewards_min_size" type="number" required>
+  Minimum order size for rewards eligibility
+</ResponseField>
+
+<ResponseField name="tokens" type="Token[]" required>
+  Array of tokens in this market
+</ResponseField>
+
+<ResponseField name="rewards_config" type="RewardsConfig[]" required>
+  Array of reward configurations
+</ResponseField>
+
+---
+
+### Earning
+
+Earnings information for a specific asset.
+
+```typescript
+interface Earning {
+  asset_address: string;
+  earnings: number;
+  asset_rate: number;
+}
+```
+
+<ResponseField name="asset_address" type="string" required>
+  Reward asset address
+</ResponseField>
+
+<ResponseField name="earnings" type="number" required>
+  Earnings amount
+</ResponseField>
+
+<ResponseField name="asset_rate" type="number" required>
+  Exchange rate of the asset
+</ResponseField>
+
+---
+
+### UserRewardsEarning
+
+Detailed rewards earning information for a user.
+
+```typescript
+interface UserRewardsEarning {
+  condition_id: string;
+  question: string;
+  market_slug: string;
+  event_slug: string;
+  image: string;
+  rewards_max_spread: number;
+  rewards_min_size: number;
+  market_competitiveness: number;
+  tokens: Token[];
+  rewards_config: RewardsConfig[];
+  maker_address: string;
+  earning_percentage: number;
+  earnings: Earning[];
+}
+```
+
+<ResponseField name="condition_id" type="string" required>
+  Market condition ID
+</ResponseField>
+
+<ResponseField name="question" type="string" required>
+  Market question
+</ResponseField>
+
+<ResponseField name="market_slug" type="string" required>
+  URL slug for the market
+</ResponseField>
+
+<ResponseField name="event_slug" type="string" required>
+  URL slug for the event
+</ResponseField>
+
+<ResponseField name="image" type="string" required>
+  Market image URL
+</ResponseField>
+
+<ResponseField name="rewards_max_spread" type="number" required>
+  Maximum spread allowed for rewards
+</ResponseField>
+
+<ResponseField name="rewards_min_size" type="number" required>
+  Minimum order size for rewards
+</ResponseField>
+
+<ResponseField name="market_competitiveness" type="number" required>
+  Competitiveness score for the market
+</ResponseField>
+
+<ResponseField name="tokens" type="Token[]" required>
+  Array of tokens
+</ResponseField>
+
+<ResponseField name="rewards_config" type="RewardsConfig[]" required>
+  Array of reward configurations
+</ResponseField>
+
+<ResponseField name="maker_address" type="string" required>
+  Maker's address
+</ResponseField>
+
+<ResponseField name="earning_percentage" type="number" required>
+  User's percentage of total earnings
+</ResponseField>
+
+<ResponseField name="earnings" type="Earning[]" required>
+  Array of earnings by asset
+</ResponseField>
+
+---
+
+## Order Scoring Types
+
+### OrderScoringParams
+
+Parameters for checking if an order is eligible for rewards.
+
+```typescript
+interface OrderScoringParams {
+  order_id: string;
+}
+```
+
+<ResponseField name="order_id" type="string" required>
+  Order ID to check
+</ResponseField>
+
+---
+
+### OrderScoring
+
+Response indicating if an order is eligible for rewards.
+
+```typescript
+interface OrderScoring {
+  scoring: boolean;
+}
+```
+
+<ResponseField name="scoring" type="boolean" required>
+  Whether the order is eligible for rewards scoring
+</ResponseField>
+
+---
+
+### OrdersScoringParams
+
+Parameters for checking multiple orders.
+
+```typescript
+interface OrdersScoringParams {
+  orderIds: string[];
+}
+```
+
+<ResponseField name="orderIds" type="string[]" required>
+  Array of order IDs to check
+</ResponseField>
+
+---
+
+### OrdersScoring
+
+Mapping of order IDs to their scoring eligibility.
+
+```typescript
+type OrdersScoring = { [orderId in string]: boolean };
+```
+
+#### Example
+
+```typescript
+const scoring: OrdersScoring = {
+  "0x123...": true,
+  "0x456...": false,
+  "0x789...": true
+};
+```
+
+---
+
+## Builder Types
+
+### BuilderTrade
+
+Trade information from the builder API.
+
+```typescript
+interface BuilderTrade {
+  id: string;
+  tradeType: string;
+  takerOrderHash: string;
+  builder: string;
+  market: string;
+  assetId: string;
+  side: string;
+  size: string;
+  sizeUsdc: string;
+  price: string;
+  status: string;
+  outcome: string;
+  outcomeIndex: number;
+  owner: string;
+  maker: string;
+  transactionHash: string;
+  matchTime: string;
+  bucketIndex: number;
+  fee: string;
+  feeUsdc: string;
+  err_msg?: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+```
+
+<ResponseField name="id" type="string" required>
+  Unique trade identifier
+</ResponseField>
+
+<ResponseField name="tradeType" type="string" required>
+  Type of trade
+</ResponseField>
+
+<ResponseField name="takerOrderHash" type="string" required>
+  Hash of the taker order
+</ResponseField>
+
+<ResponseField name="builder" type="string" required>
+  Builder address
+</ResponseField>
+
+<ResponseField name="market" type="string" required>
+  Market condition ID
+</ResponseField>
+
+<ResponseField name="assetId" type="string" required>
+  Asset/token ID
+</ResponseField>
+
+<ResponseField name="side" type="string" required>
+  Trade side (BUY or SELL)
+</ResponseField>
+
+<ResponseField name="size" type="string" required>
+  Trade size in tokens
+</ResponseField>
+
+<ResponseField name="sizeUsdc" type="string" required>
+  Trade size in USDC
+</ResponseField>
+
+<ResponseField name="price" type="string" required>
+  Execution price
+</ResponseField>
+
+<ResponseField name="status" type="string" required>
+  Trade status
+</ResponseField>
+
+<ResponseField name="outcome" type="string" required>
+  Outcome name
+</ResponseField>
+
+<ResponseField name="outcomeIndex" type="number" required>
+  Outcome index
+</ResponseField>
+
+<ResponseField name="owner" type="string" required>
+  Owner address
+</ResponseField>
+
+<ResponseField name="maker" type="string" required>
+  Maker address
+</ResponseField>
+
+<ResponseField name="transactionHash" type="string" required>
+  Transaction hash
+</ResponseField>
+
+<ResponseField name="matchTime" type="string" required>
+  When the trade was matched
+</ResponseField>
+
+<ResponseField name="bucketIndex" type="number" required>
+  Bucket index for time aggregation
+</ResponseField>
+
+<ResponseField name="fee" type="string" required>
+  Fee amount in tokens
+</ResponseField>
+
+<ResponseField name="feeUsdc" type="string" required>
+  Fee amount in USDC
+</ResponseField>
+
+<ResponseField name="err_msg" type="string | null">
+  Error message if the trade failed
+</ResponseField>
+
+<ResponseField name="createdAt" type="string | null">
+  Creation timestamp
+</ResponseField>
+
+<ResponseField name="updatedAt" type="string | null">
+  Last update timestamp
+</ResponseField>
+
+---
+
+## Notification Types
+
+### Notification
+
+Generic notification structure.
+
+```typescript
+interface Notification {
+  type: number;
+  owner: string;
+  payload: any;
+}
+```
+
+<ResponseField name="type" type="number" required>
+  Notification type identifier
+</ResponseField>
+
+<ResponseField name="owner" type="string" required>
+  Notification owner address
+</ResponseField>
+
+<ResponseField name="payload" type="any" required>
+  Notification payload data
+</ResponseField>
+
+---
+
+### DropNotificationParams
+
+Parameters for dropping/dismissing notifications.
+
+```typescript
+interface DropNotificationParams {
+  ids: string[];
+}
+```
+
+<ResponseField name="ids" type="string[]" required>
+  Array of notification IDs to drop
+</ResponseField>
+
+---
+
+## Heartbeat Type
+
+### HeartbeatResponse
+
+Response from heartbeat endpoint.
+
+```typescript
+interface HeartbeatResponse {
+  readonly heartbeat_id: string;
+  readonly error?: string;
+}
+```
+
+<ResponseField name="heartbeat_id" type="string" required>
+  Unique heartbeat identifier
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the heartbeat failed
+</ResponseField>

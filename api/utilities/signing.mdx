@@ -1,0 +1,265 @@
+---
+title: "Signing Utilities"
+description: "EIP-712 and HMAC signing utilities for authentication"
+---
+
+The SDK provides signing utilities for authenticating requests using EIP-712 signatures (L1 authentication) and HMAC signatures (L2 authentication with API keys).
+
+## EIP-712 Signing
+
+### buildClobEip712Signature
+
+Builds the canonical Polymarket CLOB EIP-712 signature for wallet-based authentication.
+
+```typescript
+import { buildClobEip712Signature } from "@polymarket/clob-client";
+
+const signature = await buildClobEip712Signature(
+  signer,
+  chainId,
+  timestamp,
+  nonce
+);
+```
+
+<ParamField path="signer" type="ClobSigner" required>
+  The wallet signer (ethers Wallet/JsonRpcSigner or viem WalletClient)
+</ParamField>
+
+<ParamField path="chainId" type="Chain" required>
+  The chain ID (e.g., `Chain.POLYGON`, `Chain.AMOY`)
+</ParamField>
+
+<ParamField path="timestamp" type="number" required>
+  Unix timestamp in seconds
+</ParamField>
+
+<ParamField path="nonce" type="number" required>
+  Nonce value for the signature (typically 0 for most requests)
+</ParamField>
+
+<ResponseField name="signature" type="string">
+  The EIP-712 signature as a hex string
+</ResponseField>
+
+### EIP-712 Domain and Types
+
+The EIP-712 signature uses the following domain and type structure:
+
+**Domain:**
+```typescript
+{
+  name: "ClobAuthDomain",
+  version: "1",
+  chainId: chainId // e.g., 137 for Polygon
+}
+```
+
+**Types:**
+```typescript
+{
+  ClobAuth: [
+    { name: "address", type: "address" },
+    { name: "timestamp", type: "string" },
+    { name: "nonce", type: "uint256" },
+    { name: "message", type: "string" }
+  ]
+}
+```
+
+**Message:**
+```typescript
+{
+  address: "0x...",
+  timestamp: "1234567890",
+  nonce: 0,
+  message: "This message attests that I control the given wallet"
+}
+```
+
+### Example: Creating an EIP-712 Signature
+
+```typescript
+import { buildClobEip712Signature, Chain } from "@polymarket/clob-client";
+import { Wallet } from "ethers";
+
+const wallet = new Wallet(privateKey);
+const timestamp = Math.floor(Date.now() / 1000);
+const nonce = 0;
+
+const signature = await buildClobEip712Signature(
+  wallet,
+  Chain.POLYGON,
+  timestamp,
+  nonce
+);
+
+console.log(signature);
+// Output: "0xf62319a987514da40e57e2f4d7529f7bac38f0355bd88bb5adbb3768d80de6c1..."
+```
+
+## HMAC Signing
+
+### buildPolyHmacSignature
+
+Builds the canonical Polymarket CLOB HMAC signature for API key-based authentication.
+
+```typescript
+import { buildPolyHmacSignature } from "@polymarket/clob-client";
+
+const signature = await buildPolyHmacSignature(
+  secret,
+  timestamp,
+  method,
+  requestPath,
+  body
+);
+```
+
+<ParamField path="secret" type="string" required>
+  The base64-encoded API secret key
+</ParamField>
+
+<ParamField path="timestamp" type="number" required>
+  Unix timestamp in seconds
+</ParamField>
+
+<ParamField path="method" type="string" required>
+  HTTP method (e.g., "GET", "POST", "DELETE")
+</ParamField>
+
+<ParamField path="requestPath" type="string" required>
+  API endpoint path (e.g., "/orders", "/trades")
+</ParamField>
+
+<ParamField path="body" type="string">
+  Optional stringified JSON request body
+</ParamField>
+
+<ResponseField name="signature" type="string">
+  The HMAC-SHA256 signature as a URL-safe base64 string
+</ResponseField>
+
+### HMAC Signature Process
+
+The HMAC signature is generated using the following process:
+
+1. **Construct the message:**
+   ```
+   message = timestamp + method + requestPath + body
+   ```
+   Example: `"1000000POST/orders{\"tokenID\":\"123\"}"`
+
+2. **Decode the secret:** Convert the base64-encoded secret to binary
+
+3. **Sign the message:** Use HMAC-SHA256 with the decoded secret
+
+4. **Encode the signature:** Convert to URL-safe base64 (replace `+` with `-`, `/` with `_`)
+
+### Example: Creating an HMAC Signature
+
+```typescript
+import { buildPolyHmacSignature } from "@polymarket/clob-client";
+
+const secret = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+const timestamp = Math.floor(Date.now() / 1000);
+const method = "POST";
+const requestPath = "/orders";
+const body = JSON.stringify({ hash: "0x123" });
+
+const signature = await buildPolyHmacSignature(
+  secret,
+  timestamp,
+  method,
+  requestPath,
+  body
+);
+
+console.log(signature);
+// Output: "ZwAdJKvoYRlEKDkNMwd5BuwNNtg93kNaR_oU2HrfVvc="
+```
+
+## Signer Utilities
+
+The SDK provides utilities for working with different signer types.
+
+### getSignerAddress
+
+Extracts the address from a signer, supporting both ethers and viem signers.
+
+```typescript
+import { getSignerAddress } from "@polymarket/clob-client";
+
+const address = await getSignerAddress(signer);
+```
+
+<ParamField path="signer" type="ClobSigner" required>
+  The wallet signer (ethers or viem)
+</ParamField>
+
+<ResponseField name="address" type="string">
+  The wallet address
+</ResponseField>
+
+### signTypedDataWithSigner
+
+Signs EIP-712 typed data with any supported signer type.
+
+```typescript
+import { signTypedDataWithSigner } from "@polymarket/clob-client";
+
+const signature = await signTypedDataWithSigner({
+  signer,
+  domain,
+  types,
+  value,
+  primaryType
+});
+```
+
+<ParamField path="signer" type="ClobSigner" required>
+  The wallet signer
+</ParamField>
+
+<ParamField path="domain" type="TypedDataDomain" required>
+  EIP-712 domain separator
+</ParamField>
+
+<ParamField path="types" type="TypedDataTypes" required>
+  EIP-712 type definitions
+</ParamField>
+
+<ParamField path="value" type="TypedDataValue" required>
+  The data to sign
+</ParamField>
+
+<ParamField path="primaryType" type="string">
+  Optional primary type name (required for viem signers)
+</ParamField>
+
+<ResponseField name="signature" type="string">
+  The signature as a hex string
+</ResponseField>
+
+## Constants
+
+The following constants are used in EIP-712 signing:
+
+```typescript
+export const CLOB_DOMAIN_NAME = "ClobAuthDomain";
+export const CLOB_VERSION = "1";
+export const MSG_TO_SIGN = "This message attests that I control the given wallet";
+```
+
+## Supported Signer Types
+
+The SDK supports the following signer types:
+
+- **ethers.js**: `Wallet`, `JsonRpcSigner`
+- **viem**: `WalletClient`
+
+The signer utilities automatically detect the signer type and use the appropriate signing method.
+
+<Note>
+  HMAC signatures use URL-safe base64 encoding. The secret key can be provided in either standard base64 or URL-safe base64 format - the SDK handles both automatically.
+</Note>

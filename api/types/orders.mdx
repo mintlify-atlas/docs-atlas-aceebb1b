@@ -1,0 +1,686 @@
+---
+title: "Order Types"
+description: "Order-related type definitions for the Polymarket CLOB Client"
+---
+
+## Core Order Types
+
+### UserOrder
+
+Simplified order interface for users creating orders.
+
+```typescript
+interface UserOrder {
+  tokenID: string;
+  price: number;
+  size: number;
+  side: Side;
+  feeRateBps?: number;
+  nonce?: number;
+  expiration?: number;
+  taker?: string;
+}
+```
+
+<ResponseField name="tokenID" type="string" required>
+  TokenID of the Conditional token asset being traded
+</ResponseField>
+
+<ResponseField name="price" type="number" required>
+  Price used to create the order
+</ResponseField>
+
+<ResponseField name="size" type="number" required>
+  Size in terms of the ConditionalToken
+</ResponseField>
+
+<ResponseField name="side" type="Side" required>
+  Side of the order (BUY or SELL)
+</ResponseField>
+
+<ResponseField name="feeRateBps" type="number">
+  Fee rate, in basis points, charged to the order maker, charged on proceeds
+</ResponseField>
+
+<ResponseField name="nonce" type="number">
+  Nonce used for onchain cancellations
+</ResponseField>
+
+<ResponseField name="expiration" type="number">
+  Timestamp after which the order is expired
+</ResponseField>
+
+<ResponseField name="taker" type="string">
+  Address of the order taker. The zero address is used to indicate a public order
+</ResponseField>
+
+#### Example
+
+```typescript
+const order: UserOrder = {
+  tokenID: "0x123...",
+  price: 0.52,
+  size: 100,
+  side: Side.BUY,
+  feeRateBps: 5,
+  nonce: 1,
+  expiration: 1735689600,
+  taker: "0x0000000000000000000000000000000000000000"
+};
+```
+
+---
+
+### UserMarketOrder
+
+Simplified market order interface for users.
+
+```typescript
+interface UserMarketOrder {
+  tokenID: string;
+  price?: number;
+  amount: number;
+  side: Side;
+  feeRateBps?: number;
+  nonce?: number;
+  taker?: string;
+  orderType?: OrderType.FOK | OrderType.FAK;
+}
+```
+
+<ResponseField name="tokenID" type="string" required>
+  TokenID of the Conditional token asset being traded
+</ResponseField>
+
+<ResponseField name="price" type="number">
+  Price used to create the order. If not present, the market price will be used.
+</ResponseField>
+
+<ResponseField name="amount" type="number" required>
+  - **BUY orders**: $$$ Amount to buy
+  - **SELL orders**: Shares to sell
+</ResponseField>
+
+<ResponseField name="side" type="Side" required>
+  Side of the order (BUY or SELL)
+</ResponseField>
+
+<ResponseField name="feeRateBps" type="number">
+  Fee rate, in basis points, charged to the order maker, charged on proceeds
+</ResponseField>
+
+<ResponseField name="nonce" type="number">
+  Nonce used for onchain cancellations
+</ResponseField>
+
+<ResponseField name="taker" type="string">
+  Address of the order taker. The zero address is used to indicate a public order
+</ResponseField>
+
+<ResponseField name="orderType" type="OrderType.FOK | OrderType.FAK">
+  Specifies the type of order execution:
+  - **FOK (Fill or Kill)**: The order must be filled entirely or not at all
+  - **FAK (Fill and Kill)**: The order can be partially filled, and any unfilled portion is canceled
+</ResponseField>
+
+#### Example
+
+```typescript
+const marketOrder: UserMarketOrder = {
+  tokenID: "0x123...",
+  amount: 50,
+  side: Side.BUY,
+  orderType: OrderType.FOK
+};
+```
+
+---
+
+### SignedOrder
+
+Complete signed order ready for submission to the CLOB.
+
+```typescript
+interface SignedOrder extends Order {
+  readonly signature: OrderSignature;
+}
+
+interface Order extends EIP712Object {
+  readonly salt: string;
+  readonly maker: string;
+  readonly signer: string;
+  readonly taker: string;
+  readonly tokenId: string;
+  readonly makerAmount: string;
+  readonly takerAmount: string;
+  readonly expiration: string;
+  readonly nonce: string;
+  readonly feeRateBps: string;
+  readonly side: Side;
+  readonly signatureType: SignatureType;
+}
+```
+
+<ResponseField name="signature" type="string" required>
+  The order signature
+</ResponseField>
+
+<ResponseField name="salt" type="string" required>
+  Unique salt to ensure entropy
+</ResponseField>
+
+<ResponseField name="maker" type="string" required>
+  Maker of the order, i.e., the source of funds for the order
+</ResponseField>
+
+<ResponseField name="signer" type="string" required>
+  Signer of the order
+</ResponseField>
+
+<ResponseField name="taker" type="string" required>
+  Address of the order taker. The zero address is used to indicate a public order
+</ResponseField>
+
+<ResponseField name="tokenId" type="string" required>
+  Token Id of the CTF ERC1155 asset to be bought or sold.
+  - If BUY: tokenId of the asset to be bought (makerAssetId)
+  - If SELL: tokenId of the asset to be sold (takerAssetId)
+</ResponseField>
+
+<ResponseField name="makerAmount" type="string" required>
+  Maker amount, i.e., the max amount of tokens to be sold
+</ResponseField>
+
+<ResponseField name="takerAmount" type="string" required>
+  Taker amount, i.e., the minimum amount of tokens to be received
+</ResponseField>
+
+<ResponseField name="expiration" type="string" required>
+  Timestamp after which the order is expired
+</ResponseField>
+
+<ResponseField name="nonce" type="string" required>
+  Nonce used for onchain cancellations
+</ResponseField>
+
+<ResponseField name="feeRateBps" type="string" required>
+  Fee rate, in basis points, charged to the order maker, charged on proceeds
+</ResponseField>
+
+<ResponseField name="side" type="Side" required>
+  The side of the order (BUY or SELL)
+</ResponseField>
+
+<ResponseField name="signatureType" type="SignatureType" required>
+  Signature type used by the order
+</ResponseField>
+
+---
+
+### OrderData
+
+Order data interface for creating orders before signing.
+
+```typescript
+interface OrderData {
+  maker: string;
+  taker: string;
+  tokenId: string;
+  makerAmount: string;
+  takerAmount: string;
+  side: Side;
+  feeRateBps: string;
+  nonce: string;
+  signer?: string;
+  expiration?: string;
+  signatureType?: SignatureType;
+}
+```
+
+<ResponseField name="maker" type="string" required>
+  Maker of the order, i.e., the source of funds for the order
+</ResponseField>
+
+<ResponseField name="taker" type="string" required>
+  Address of the order taker. The zero address is used to indicate a public order
+</ResponseField>
+
+<ResponseField name="tokenId" type="string" required>
+  Token Id of the CTF ERC1155 asset to be bought or sold.
+  - If BUY: tokenId of the asset to be bought (makerAssetId)
+  - If SELL: tokenId of the asset to be sold (takerAssetId)
+</ResponseField>
+
+<ResponseField name="makerAmount" type="string" required>
+  Maker amount, i.e., the max amount of tokens to be sold
+</ResponseField>
+
+<ResponseField name="takerAmount" type="string" required>
+  Taker amount, i.e., the minimum amount of tokens to be received
+</ResponseField>
+
+<ResponseField name="side" type="Side" required>
+  The side of the order (BUY or SELL)
+</ResponseField>
+
+<ResponseField name="feeRateBps" type="string" required>
+  Fee rate, in basis points, charged to the order maker, charged on proceeds
+</ResponseField>
+
+<ResponseField name="nonce" type="string" required>
+  Nonce used for onchain cancellations
+</ResponseField>
+
+<ResponseField name="signer" type="string">
+  Signer of the order. If not present, the signer is the maker of the order
+</ResponseField>
+
+<ResponseField name="expiration" type="string">
+  Timestamp after which the order is expired. If not present, the value is "0" (no expiration)
+</ResponseField>
+
+<ResponseField name="signatureType" type="SignatureType">
+  Signature type used by the order. Default value is "EOA"
+</ResponseField>
+
+---
+
+### NewOrder
+
+Complete order structure for order creation.
+
+```typescript
+interface NewOrder<T extends OrderType> {
+  readonly order: {
+    readonly salt: number;
+    readonly maker: string;
+    readonly signer: string;
+    readonly taker: string;
+    readonly tokenId: string;
+    readonly makerAmount: string;
+    readonly takerAmount: string;
+    readonly expiration: string;
+    readonly nonce: string;
+    readonly feeRateBps: string;
+    readonly side: Side;
+    readonly signatureType: SignatureType;
+    readonly signature: string;
+  };
+  readonly owner: string;
+  readonly orderType: T;
+  readonly deferExec: boolean;
+  readonly postOnly?: boolean;
+}
+```
+
+---
+
+## Order Enums
+
+### Side
+
+Order side enumeration.
+
+```typescript
+enum Side {
+  BUY = "BUY",
+  SELL = "SELL"
+}
+```
+
+Also available as numeric enum from `order-utils`:
+
+```typescript
+enum Side {
+  BUY,
+  SELL
+}
+```
+
+#### Example
+
+```typescript
+import { Side } from "@polymarket/clob-client";
+
+const buyOrder = {
+  side: Side.BUY,
+  // ...
+};
+```
+
+---
+
+### OrderType
+
+Order execution type enumeration.
+
+```typescript
+enum OrderType {
+  GTC = "GTC",  // Good Till Cancel
+  FOK = "FOK",  // Fill or Kill
+  GTD = "GTD",  // Good Till Date
+  FAK = "FAK"   // Fill and Kill
+}
+```
+
+<ResponseField name="GTC" type="string">
+  **Good Till Cancel**: Order remains active until filled or explicitly canceled
+</ResponseField>
+
+<ResponseField name="FOK" type="string">
+  **Fill or Kill**: Order must be filled entirely or not at all
+</ResponseField>
+
+<ResponseField name="GTD" type="string">
+  **Good Till Date**: Order remains active until a specified expiration date
+</ResponseField>
+
+<ResponseField name="FAK" type="string">
+  **Fill and Kill**: Order can be partially filled, and any unfilled portion is canceled
+</ResponseField>
+
+#### Example
+
+```typescript
+import { OrderType } from "@polymarket/clob-client";
+
+const order = {
+  orderType: OrderType.GTC,
+  // ...
+};
+```
+
+---
+
+### SignatureType
+
+Signature type enumeration for order signing.
+
+```typescript
+enum SignatureType {
+  EOA,              // ECDSA EIP712 signatures signed by EOAs
+  POLY_PROXY,       // EIP712 signatures signed by EOAs that own Polymarket Proxy wallets
+  POLY_GNOSIS_SAFE  // EIP712 signatures signed by EOAs that own Polymarket Gnosis safes
+}
+```
+
+<ResponseField name="EOA" type="number">
+  ECDSA EIP712 signatures signed by Externally Owned Accounts
+</ResponseField>
+
+<ResponseField name="POLY_PROXY" type="number">
+  EIP712 signatures signed by EOAs that own Polymarket Proxy wallets
+</ResponseField>
+
+<ResponseField name="POLY_GNOSIS_SAFE" type="number">
+  EIP712 signatures signed by EOAs that own Polymarket Gnosis safes
+</ResponseField>
+
+---
+
+## Order Responses
+
+### OpenOrder
+
+Represents an open order on the order book.
+
+```typescript
+interface OpenOrder {
+  id: string;
+  status: string;
+  owner: string;
+  maker_address: string;
+  market: string;
+  asset_id: string;
+  side: string;
+  original_size: string;
+  size_matched: string;
+  price: string;
+  associate_trades: string[];
+  outcome: string;
+  created_at: number;
+  expiration: string;
+  order_type: string;
+}
+```
+
+#### Example
+
+```typescript
+const openOrder: OpenOrder = {
+  id: "0x456...",
+  status: "LIVE",
+  owner: "0x789...",
+  maker_address: "0x789...",
+  market: "0xabc...",
+  asset_id: "0x123...",
+  side: "BUY",
+  original_size: "100",
+  size_matched: "25",
+  price: "0.52",
+  associate_trades: ["0xdef..."],
+  outcome: "Yes",
+  created_at: 1735689600,
+  expiration: "1735776000",
+  order_type: "GTC"
+};
+```
+
+---
+
+### OrderResponse
+
+Response returned after posting an order.
+
+```typescript
+interface OrderResponse {
+  success: boolean;
+  errorMsg: string;
+  orderID: string;
+  transactionsHashes: string[];
+  status: string;
+  takingAmount: string;
+  makingAmount: string;
+}
+```
+
+<ResponseField name="success" type="boolean">
+  Whether the order was successfully posted
+</ResponseField>
+
+<ResponseField name="errorMsg" type="string">
+  Error message if the order failed
+</ResponseField>
+
+<ResponseField name="orderID" type="string">
+  Unique identifier for the order
+</ResponseField>
+
+<ResponseField name="transactionsHashes" type="string[]">
+  Array of transaction hashes if the order was filled
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current status of the order
+</ResponseField>
+
+<ResponseField name="takingAmount" type="string">
+  Amount taken in the order
+</ResponseField>
+
+<ResponseField name="makingAmount" type="string">
+  Amount made in the order
+</ResponseField>
+
+---
+
+### OrderPayload
+
+Simple order identifier payload.
+
+```typescript
+interface OrderPayload {
+  orderID: string;
+}
+```
+
+---
+
+## Order Parameters
+
+### PostOrdersArgs
+
+Arguments for posting an order.
+
+```typescript
+interface PostOrdersArgs {
+  order: SignedOrder;
+  orderType: OrderType;
+  postOnly?: boolean;
+}
+```
+
+<ResponseField name="order" type="SignedOrder" required>
+  The signed order to post
+</ResponseField>
+
+<ResponseField name="orderType" type="OrderType" required>
+  Type of order execution (GTC, FOK, GTD, FAK)
+</ResponseField>
+
+<ResponseField name="postOnly" type="boolean">
+  If true, the order will only be posted to the book and not immediately matched
+</ResponseField>
+
+---
+
+### OpenOrderParams
+
+Filter parameters for querying open orders.
+
+```typescript
+interface OpenOrderParams {
+  id?: string;
+  market?: string;
+  asset_id?: string;
+}
+```
+
+<ResponseField name="id" type="string">
+  Filter by order ID
+</ResponseField>
+
+<ResponseField name="market" type="string">
+  Filter by market condition ID
+</ResponseField>
+
+<ResponseField name="asset_id" type="string">
+  Filter by asset/token ID
+</ResponseField>
+
+---
+
+### OrderMarketCancelParams
+
+Parameters for canceling orders by market.
+
+```typescript
+interface OrderMarketCancelParams {
+  market?: string;
+  asset_id?: string;
+}
+```
+
+<ResponseField name="market" type="string">
+  Cancel all orders in this market
+</ResponseField>
+
+<ResponseField name="asset_id" type="string">
+  Cancel all orders for this asset ID
+</ResponseField>
+
+---
+
+## Order Utilities
+
+### OrderHash
+
+Type alias for order hash.
+
+```typescript
+type OrderHash = string;
+```
+
+---
+
+### OrderSignature
+
+Type alias for order signature.
+
+```typescript
+type OrderSignature = string;
+```
+
+---
+
+### CreateOrderOptions
+
+Options for creating orders.
+
+```typescript
+type CreateOrderOptions = {
+  tickSize: TickSize;
+  negRisk?: boolean;
+};
+
+type TickSize = "0.1" | "0.01" | "0.001" | "0.0001";
+```
+
+<ResponseField name="tickSize" type="TickSize" required>
+  Tick size for the order ("0.1", "0.01", "0.001", or "0.0001")
+</ResponseField>
+
+<ResponseField name="negRisk" type="boolean">
+  Whether the order is for a negative risk market
+</ResponseField>
+
+#### Example
+
+```typescript
+const options: CreateOrderOptions = {
+  tickSize: "0.01",
+  negRisk: false
+};
+```
+
+---
+
+### MakerOrder
+
+Represents the maker side of a trade.
+
+```typescript
+interface MakerOrder {
+  order_id: string;
+  owner: string;
+  maker_address: string;
+  matched_amount: string;
+  price: string;
+  fee_rate_bps: string;
+  asset_id: string;
+  outcome: string;
+  side: Side;
+}
+```
+
+---
+
+## Type Aliases
+
+### OpenOrdersResponse
+
+```typescript
+type OpenOrdersResponse = OpenOrder[];
+```
+
+Array of open orders returned from the API.

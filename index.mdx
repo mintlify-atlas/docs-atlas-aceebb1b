@@ -1,97 +1,230 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Polymarket CLOB Client"
+description: "TypeScript client library for interacting with Polymarket's Central Limit Order Book API"
+mode: "custom"
 ---
 
-## Setting up
+<div className="relative overflow-hidden bg-gradient-to-br from-[#020627] via-[#0a0f2e] to-[#020627] dark:from-[#020627] dark:via-[#0a0f2e] dark:to-[#020627] bg-white py-20">
+  <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgyNTUsMjU1LDI1NSwwLjAzKSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
+  
+  <div className="relative max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
+    <div className="lg:grid lg:grid-cols-12 lg:gap-12 items-center">
+      <div className="lg:col-span-7">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white dark:text-white mb-6">
+          Polymarket CLOB Client
+        </h1>
+        <p className="text-lg sm:text-xl text-gray-300 dark:text-gray-300 max-w-2xl mb-8">
+          Build powerful prediction market applications with the official TypeScript client for Polymarket's Central Limit Order Book API
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a 
+            href="/quickstart" 
+            className="inline-flex items-center px-6 py-3 rounded-lg bg-[#848c8e] hover:bg-[#6a7274] text-white font-semibold transition-colors no-underline"
+          >
+            Get Started
+            <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </a>
+          <a 
+            href="/api/clob-client" 
+            className="inline-flex items-center px-6 py-3 rounded-lg border border-white/30 bg-white/10 hover:bg-white/20 hover:border-white/50 text-white font-semibold transition-colors no-underline"
+          >
+            API Reference
+          </a>
+        </div>
+      </div>
+      
+      <div className="hidden lg:block lg:col-span-5 mt-12 lg:mt-0">
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#848c8e]/20 to-[#529c3a]/20 blur-3xl"></div>
+          <div className="relative bg-[rgba(48,54,79,1)] dark:bg-[rgba(48,54,79,1)] border border-[rgba(96,99,146,1)] dark:border-[rgba(96,99,146,1)] rounded-2xl p-6 shadow-2xl">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-3 h-3 rounded-full bg-red-500"></div>
+              <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+              <div className="w-3 h-3 rounded-full bg-green-500"></div>
+            </div>
+            <pre className="text-sm text-gray-300 dark:text-gray-300 overflow-x-auto"><code>{`import { ClobClient } from "@polymarket/clob-client";
 
-Get your documentation site up and running in minutes.
+const client = new ClobClient(
+  "https://clob.polymarket.com",
+  137,
+  signer,
+  await creds
+);
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+// Create an order
+const order = await client.createAndPostOrder({
+  tokenID: "...",
+  price: 0.65,
+  side: Side.BUY,
+  size: 100
+});`}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-## Make it yours
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Quick start</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Get up and running with Polymarket CLOB Client in minutes</p>
+  
+  <Steps>
+    <Step title="Install the package">
+      Install the CLOB client using your preferred package manager:
+      
+      <CodeGroup>
+      ```bash npm
+      npm install @polymarket/clob-client
+      ```
+      
+      ```bash yarn
+      yarn add @polymarket/clob-client
+      ```
+      
+      ```bash pnpm
+      pnpm add @polymarket/clob-client
+      ```
+      </CodeGroup>
+    </Step>
+    
+    <Step title="Initialize the client">
+      Create a new client instance with your signer and credentials:
+      
+      ```typescript
+      import { ClobClient } from "@polymarket/clob-client";
+      import { Wallet } from "@ethersproject/wallet";
+      
+      const host = "https://clob.polymarket.com";
+      const signer = new Wallet("your-private-key");
+      const creds = await new ClobClient(host, 137, signer).createOrDeriveApiKey();
+      
+      const client = new ClobClient(host, 137, signer, creds);
+      ```
+    </Step>
+    
+    <Step title="Place your first order">
+      Create and post an order to the CLOB:
+      
+      ```typescript
+      import { Side, OrderType } from "@polymarket/clob-client";
+      
+      const order = await client.createAndPostOrder(
+        {
+          tokenID: "your-token-id",
+          price: 0.65,
+          side: Side.BUY,
+          size: 100
+        },
+        { tickSize: "0.01", negRisk: false },
+        OrderType.GTC
+      );
+      
+      console.log("Order created:", order);
+      ```
+      
+      <Note>Get market information including token IDs and tick sizes from the [Gamma Markets API](https://docs.polymarket.com/developers/gamma-markets-api/get-markets).</Note>
+    </Step>
+  </Steps>
+</div>
 
-Design a docs site that looks great and empowers your users.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Explore by topic</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Learn about the key features and capabilities of the CLOB client</p>
+  
+  <CardGroup cols={2}>
+    <Card title="Authentication" icon="key" href="/concepts/authentication">
+      Learn about API key management and authentication methods
+    </Card>
+    <Card title="Orders" icon="receipt" href="/concepts/orders">
+      Understand order types, lifecycle, and management
+    </Card>
+    <Card title="Markets" icon="chart-line" href="/concepts/markets">
+      Explore market data, pricing, and order book access
+    </Card>
+    <Card title="RFQ Trading" icon="handshake" href="/guides/rfq-trading">
+      Trade using the Request for Quote system
+    </Card>
+    <Card title="Error Handling" icon="triangle-exclamation" href="/guides/error-handling">
+      Handle errors and API responses effectively
+    </Card>
+    <Card title="Market Data" icon="database" href="/guides/market-data">
+      Access real-time market data and historical prices
+    </Card>
+  </CardGroup>
+</div>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Features</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Everything you need to build on Polymarket</p>
+  
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="bg-gray-50 dark:bg-[#1a1d27] border border-gray-200 dark:border-[#27272a] rounded-xl p-6">
+      <div className="w-12 h-12 bg-[#848c8e]/10 dark:bg-[#848c8e]/10 rounded-lg flex items-center justify-center mb-4">
+        <svg className="w-6 h-6 text-[#848c8e]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Complete TypeScript Support</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">Fully typed interfaces with IntelliSense support for a superior development experience</p>
+    </div>
+    
+    <div className="bg-gray-50 dark:bg-[#1a1d27] border border-gray-200 dark:border-[#27272a] rounded-xl p-6">
+      <div className="w-12 h-12 bg-[#848c8e]/10 dark:bg-[#848c8e]/10 rounded-lg flex items-center justify-center mb-4">
+        <svg className="w-6 h-6 text-[#848c8e]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Multiple Order Types</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">Support for GTC, FOK, GTD, and FAK orders with flexible execution options</p>
+    </div>
+    
+    <div className="bg-gray-50 dark:bg-[#1a1d27] border border-gray-200 dark:border-[#27272a] rounded-xl p-6">
+      <div className="w-12 h-12 bg-[#848c8e]/10 dark:bg-[#848c8e]/10 rounded-lg flex items-center justify-center mb-4">
+        <svg className="w-6 h-6 text-[#848c8e]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Secure Authentication</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">EIP-712 signature verification and API key management for secure trading</p>
+    </div>
+    
+    <div className="bg-gray-50 dark:bg-[#1a1d27] border border-gray-200 dark:border-[#27272a] rounded-xl p-6">
+      <div className="w-12 h-12 bg-[#848c8e]/10 dark:bg-[#848c8e]/10 rounded-lg flex items-center justify-center mb-4">
+        <svg className="w-6 h-6 text-[#848c8e]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Real-Time Market Data</h3>
+      <p className="text-sm text-gray-600 dark:text-gray-400">Access order books, trades, pricing, and market events in real-time</p>
+    </div>
+  </div>
+</div>
 
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="bg-gradient-to-r from-[#848c8e]/10 to-[#529c3a]/10 dark:from-[#848c8e]/10 dark:to-[#529c3a]/10 border border-[#848c8e]/20 dark:border-[#848c8e]/20 rounded-2xl p-8 sm:p-12">
+    <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-4">Ready to get started?</h2>
+    <p className="text-base text-gray-600 dark:text-gray-400 mb-6 max-w-2xl">
+      Follow our quickstart guide to create your first order in minutes, or dive into the API reference to explore all available features.
+    </p>
+    <div className="flex flex-wrap gap-4">
+      <a 
+        href="/quickstart" 
+        className="inline-flex items-center px-6 py-3 rounded-lg bg-[#848c8e] hover:bg-[#6a7274] text-white font-semibold transition-colors no-underline"
+      >
+        View Quickstart
+        <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+        </svg>
+      </a>
+      <a 
+        href="/examples/basic-order" 
+        className="inline-flex items-center px-6 py-3 rounded-lg border border-gray-300 dark:border-[#27272a] bg-white dark:bg-[#1a1d27] hover:bg-gray-50 dark:hover:bg-[#242838] text-gray-900 dark:text-white font-semibold transition-colors no-underline"
+      >
+        Browse Examples
+      </a>
+    </div>
+  </div>
+</div>

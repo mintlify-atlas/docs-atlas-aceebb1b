@@ -1,0 +1,711 @@
+---
+title: 'RfqClient'
+description: 'Complete reference for the RfqClient class - Request for Quote functionality'
+---
+
+## Overview
+
+The `RfqClient` provides Request-for-Quote (RFQ) functionality, allowing users to create price requests and respond with quotes. This is accessible via `client.rfq` on any `ClobClient` instance.
+
+## Accessing RfqClient
+
+```typescript
+import { ClobClient } from '@polymarket/clob-client';
+
+const client = new ClobClient(host, chainId, signer, creds);
+const rfqClient = client.rfq;
+
+// Or use directly
+await client.rfq.createRfqRequest(...);
+```
+
+## RFQ Workflow
+
+1. **Requester** creates an RFQ request with desired trade parameters
+2. **Quoters** respond with quotes offering prices
+3. **Requester** reviews quotes and accepts the best one
+4. **Quoter** approves the order to finalize the trade
+
+## Methods
+
+### createRfqRequest
+
+Create a new RFQ request asking for quotes on a trade.
+
+```typescript
+async createRfqRequest(
+  userOrder: RfqUserOrder,
+  options?: Partial<CreateOrderOptions>
+): Promise<RfqRequestResponse>
+```
+
+<ParamField path="userOrder" type="RfqUserOrder" required>
+  <Expandable title="RfqUserOrder properties">
+    <ParamField path="tokenID" type="string" required>
+      Token ID to trade
+    </ParamField>
+    <ParamField path="price" type="number" required>
+      Target price (0 to 1)
+    </ParamField>
+    <ParamField path="size" type="number" required>
+      Size in tokens
+    </ParamField>
+    <ParamField path="side" type="Side" required>
+      Side.BUY or Side.SELL
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="options" type="Partial<CreateOrderOptions>">
+  <Expandable title="properties">
+    <ParamField path="tickSize" type="TickSize">
+      Override tick size
+    </ParamField>
+    <ParamField path="negRisk" type="boolean">
+      Override neg-risk detection
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<RfqRequestResponse>">
+  <Expandable title="RfqRequestResponse properties">
+    <ResponseField name="requestId" type="string">
+      Unique ID for this RFQ request
+    </ResponseField>
+    <ResponseField name="error" type="string">
+      Error message if request failed
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+```typescript
+// Request quotes to buy 100 tokens at $0.52
+const request = await client.rfq.createRfqRequest({
+  tokenID: '123456789',
+  price: 0.52,
+  size: 100,
+  side: Side.BUY,
+});
+
+console.log('RFQ Request ID:', request.requestId);
+```
+
+---
+
+### getRfqRequests
+
+Get RFQ requests with optional filtering.
+
+```typescript
+async getRfqRequests(
+  params?: GetRfqRequestsParams
+): Promise<RfqRequestsResponse>
+```
+
+<ParamField path="params" type="GetRfqRequestsParams">
+  <Expandable title="GetRfqRequestsParams properties">
+    <ParamField path="offset" type="string">
+      Pagination cursor (base64-encoded integer, default "MA==" → 0)
+    </ParamField>
+    <ParamField path="limit" type="number">
+      Max results per page (default 50, max 100)
+    </ParamField>
+    <ParamField path="state" type="RfqListState">
+      Filter by state: "active" | "inactive"
+    </ParamField>
+    <ParamField path="requestIds" type="string[]">
+      Filter by request IDs (UUIDs)
+    </ParamField>
+    <ParamField path="markets" type="string[]">
+      Filter by market condition IDs (0x + 64 hex)
+    </ParamField>
+    <ParamField path="sizeMin" type="number">
+      Minimum token size
+    </ParamField>
+    <ParamField path="sizeMax" type="number">
+      Maximum token size
+    </ParamField>
+    <ParamField path="sizeUsdcMin" type="number">
+      Minimum USDC size
+    </ParamField>
+    <ParamField path="sizeUsdcMax" type="number">
+      Maximum USDC size
+    </ParamField>
+    <ParamField path="priceMin" type="number">
+      Minimum price filter
+    </ParamField>
+    <ParamField path="priceMax" type="number">
+      Maximum price filter
+    </ParamField>
+    <ParamField path="sortBy" type="RfqRequestsSortBy">
+      Sort field: "price" | "expiry" | "size" | "created" (default "created")
+    </ParamField>
+    <ParamField path="sortDir" type="RfqSortDir">
+      Sort direction: "asc" | "desc" (default "asc")
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<RfqRequestsResponse>">
+  <Expandable title="RfqRequestsResponse properties">
+    <ResponseField name="data" type="RfqRequest[]">
+      Array of RFQ requests
+    </ResponseField>
+    <ResponseField name="next_cursor" type="string">
+      Cursor for next page
+    </ResponseField>
+    <ResponseField name="limit" type="number">
+      Page size limit
+    </ResponseField>
+    <ResponseField name="count" type="number">
+      Number of items in this page
+    </ResponseField>
+    <ResponseField name="total_count" type="number">
+      Total matching items
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**RfqRequest object:**
+```typescript
+interface RfqRequest {
+  requestId: string;        // Unique request ID
+  userAddress: string;      // User wallet address
+  proxyAddress: string;     // Proxy wallet address
+  token: string;            // Token ID
+  complement: string;       // Complement token ID
+  condition: string;        // Market condition ID
+  side: string;             // "BUY" or "SELL"
+  sizeIn: string;           // Input size
+  sizeOut: string;          // Output size
+  price: number;            // Target price
+  acceptedQuoteId: string;  // ID of accepted quote (if any)
+  state: string;            // Request state
+  expiry: Date;             // Expiration time
+  createdAt: Date;          // Creation time
+  updatedAt: Date;          // Last update time
+}
+```
+
+**Example:**
+```typescript
+// Get all active RFQ requests
+const requests = await client.rfq.getRfqRequests({
+  state: 'active',
+  limit: 100,
+});
+
+console.log(`Found ${requests.count} active requests`);
+```
+
+---
+
+### cancelRfqRequest
+
+Cancel an RFQ request.
+
+```typescript
+async cancelRfqRequest(
+  request: CancelRfqRequestParams
+): Promise<"OK">
+```
+
+<ParamField path="request" type="CancelRfqRequestParams" required>
+  <Expandable title="properties">
+    <ParamField path="requestId" type="string" required>
+      Request ID to cancel
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+**Example:**
+```typescript
+await client.rfq.cancelRfqRequest({
+  requestId: 'abc-123-def-456',
+});
+```
+
+---
+
+### createRfqQuote
+
+Create a quote in response to an RFQ request.
+
+```typescript
+async createRfqQuote(
+  userQuote: RfqUserQuote,
+  options?: Partial<CreateOrderOptions>
+): Promise<RfqQuoteResponse>
+```
+
+<ParamField path="userQuote" type="RfqUserQuote" required>
+  <Expandable title="RfqUserQuote properties">
+    <ParamField path="requestId" type="string" required>
+      The RFQ request ID you're quoting on
+    </ParamField>
+    <ParamField path="tokenID" type="string" required>
+      Token ID
+    </ParamField>
+    <ParamField path="price" type="number" required>
+      Your quoted price (0 to 1)
+    </ParamField>
+    <ParamField path="size" type="number" required>
+      Size in tokens
+    </ParamField>
+    <ParamField path="side" type="Side" required>
+      Your side (BUY or SELL from quoter's perspective)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField path="options" type="Partial<CreateOrderOptions>">
+  <Expandable title="properties">
+    <ParamField path="tickSize" type="TickSize">
+      Override tick size
+    </ParamField>
+    <ParamField path="negRisk" type="boolean">
+      Override neg-risk detection
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<RfqQuoteResponse>">
+  <Expandable title="RfqQuoteResponse properties">
+    <ResponseField name="quoteId" type="string">
+      Unique ID for this quote
+    </ResponseField>
+    <ResponseField name="error" type="string">
+      Error message if quote failed
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**Example:**
+```typescript
+// Quote to sell at $0.53 in response to request
+const quote = await client.rfq.createRfqQuote({
+  requestId: 'abc-123-def-456',
+  tokenID: '123456789',
+  price: 0.53,
+  size: 100,
+  side: Side.SELL,
+});
+
+console.log('Quote ID:', quote.quoteId);
+```
+
+---
+
+### getRfqRequesterQuotes
+
+Get quotes on your RFQ requests (requester's view - quotes others made on your requests).
+
+```typescript
+async getRfqRequesterQuotes(
+  params?: GetRfqQuotesParams
+): Promise<RfqQuotesResponse>
+```
+
+<ParamField path="params" type="GetRfqQuotesParams">
+  <Expandable title="GetRfqQuotesParams properties">
+    <ParamField path="offset" type="string">
+      Pagination cursor (base64-encoded integer)
+    </ParamField>
+    <ParamField path="limit" type="number">
+      Max results per page (default 50, max 100)
+    </ParamField>
+    <ParamField path="state" type="RfqListState">
+      Filter by state: "active" | "inactive"
+    </ParamField>
+    <ParamField path="quoteIds" type="string[]">
+      Filter by quote IDs (UUIDs)
+    </ParamField>
+    <ParamField path="requestIds" type="string[]">
+      Filter by request IDs (UUIDs)
+    </ParamField>
+    <ParamField path="markets" type="string[]">
+      Filter by market condition IDs
+    </ParamField>
+    <ParamField path="sizeMin" type="number">
+      Minimum token size
+    </ParamField>
+    <ParamField path="sizeMax" type="number">
+      Maximum token size
+    </ParamField>
+    <ParamField path="sizeUsdcMin" type="number">
+      Minimum USDC size
+    </ParamField>
+    <ParamField path="sizeUsdcMax" type="number">
+      Maximum USDC size
+    </ParamField>
+    <ParamField path="priceMin" type="number">
+      Minimum price filter
+    </ParamField>
+    <ParamField path="priceMax" type="number">
+      Maximum price filter
+    </ParamField>
+    <ParamField path="sortBy" type="RfqQuotesSortBy">
+      Sort field: "price" | "expiry" | "created" (default "created")
+    </ParamField>
+    <ParamField path="sortDir" type="RfqSortDir">
+      Sort direction: "asc" | "desc" (default "asc")
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<RfqQuotesResponse>">
+  <Expandable title="RfqQuotesResponse properties">
+    <ResponseField name="data" type="RfqQuote[]">
+      Array of RFQ quotes
+    </ResponseField>
+    <ResponseField name="next_cursor" type="string">
+      Cursor for next page
+    </ResponseField>
+    <ResponseField name="limit" type="number">
+      Page size limit
+    </ResponseField>
+    <ResponseField name="count" type="number">
+      Number of items in this page
+    </ResponseField>
+    <ResponseField name="total_count" type="number">
+      Total matching items
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+**RfqQuote object:**
+```typescript
+interface RfqQuote {
+  quoteId: string;          // Unique quote ID
+  requestId: string;        // Associated request ID
+  userAddress: string;      // Quoter wallet address
+  proxyAddress: string;     // Quoter proxy address
+  complement: string;       // Complement token ID
+  condition: string;        // Market condition ID
+  token: string;            // Token ID
+  side: string;             // "BUY" or "SELL"
+  sizeIn: string;           // Input size
+  sizeOut: string;          // Output size
+  price: number;            // Quoted price
+  state: string;            // Quote state
+  expiry: Date;             // Expiration time
+  matchType: string;        // "COMPLEMENTARY" | "MERGE" | "MINT"
+  createdAt: Date;          // Creation time
+  updatedAt: Date;          // Last update time
+}
+```
+
+**Example:**
+```typescript
+// Get all quotes on a specific request
+const quotes = await client.rfq.getRfqRequesterQuotes({
+  requestIds: ['abc-123-def-456'],
+  state: 'active',
+});
+
+console.log(`Received ${quotes.count} quotes`);
+quotes.data.forEach(q => {
+  console.log(`Quote ${q.quoteId}: price ${q.price}`);
+});
+```
+
+---
+
+### getRfqQuoterQuotes
+
+Get quotes you've created (quoter's view - quotes you made on others' requests).
+
+```typescript
+async getRfqQuoterQuotes(
+  params?: GetRfqQuotesParams
+): Promise<RfqQuotesResponse>
+```
+
+Parameters and return type are identical to `getRfqRequesterQuotes`, but returns quotes where you are the quoter.
+
+**Example:**
+```typescript
+// Get all quotes you've created
+const myQuotes = await client.rfq.getRfqQuoterQuotes({
+  state: 'active',
+  sortBy: 'created',
+  sortDir: 'desc',
+});
+```
+
+---
+
+### getRfqBestQuote
+
+Get the best quote for a specific RFQ request.
+
+```typescript
+async getRfqBestQuote(
+  params?: GetRfqBestQuoteParams
+): Promise<RfqQuote>
+```
+
+<ParamField path="params" type="GetRfqBestQuoteParams">
+  <Expandable title="properties">
+    <ParamField path="requestId" type="string">
+      Request ID to find best quote for
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<RfqQuote>">
+  The best quote based on price
+</ResponseField>
+
+**Example:**
+```typescript
+const bestQuote = await client.rfq.getRfqBestQuote({
+  requestId: 'abc-123-def-456',
+});
+
+console.log('Best quote price:', bestQuote.price);
+```
+
+---
+
+### cancelRfqQuote
+
+Cancel a quote you've created.
+
+```typescript
+async cancelRfqQuote(
+  quote: CancelRfqQuoteParams
+): Promise<"OK">
+```
+
+<ParamField path="quote" type="CancelRfqQuoteParams" required>
+  <Expandable title="properties">
+    <ParamField path="quoteId" type="string" required>
+      Quote ID to cancel
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+**Example:**
+```typescript
+await client.rfq.cancelRfqQuote({
+  quoteId: 'xyz-789-uvw-012',
+});
+```
+
+---
+
+### acceptRfqQuote
+
+Accept a quote on your RFQ request (requester accepting quoter's offer).
+
+```typescript
+async acceptRfqQuote(
+  payload: AcceptQuoteParams
+): Promise<"OK">
+```
+
+<ParamField path="payload" type="AcceptQuoteParams" required>
+  <Expandable title="AcceptQuoteParams properties">
+    <ParamField path="requestId" type="string" required>
+      Your RFQ request ID
+    </ParamField>
+    <ParamField path="quoteId" type="string" required>
+      The quote ID you're accepting
+    </ParamField>
+    <ParamField path="expiration" type="number" required>
+      Order expiration timestamp
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<'OK'>">
+  Success confirmation
+</ResponseField>
+
+This method:
+1. Fetches the quote details
+2. Creates a matching order
+3. Submits the acceptance to the server
+
+**Example:**
+```typescript
+// Accept the best quote
+const bestQuote = await client.rfq.getRfqBestQuote({
+  requestId: 'abc-123-def-456',
+});
+
+await client.rfq.acceptRfqQuote({
+  requestId: 'abc-123-def-456',
+  quoteId: bestQuote.quoteId,
+  expiration: Math.floor(Date.now() / 1000) + 3600, // 1 hour from now
+});
+
+console.log('Quote accepted!');
+```
+
+---
+
+### approveRfqOrder
+
+Approve an accepted quote (quoter finalizing the trade).
+
+```typescript
+async approveRfqOrder(
+  payload: ApproveOrderParams
+): Promise<"OK">
+```
+
+<ParamField path="payload" type="ApproveOrderParams" required>
+  <Expandable title="ApproveOrderParams properties">
+    <ParamField path="requestId" type="string" required>
+      The RFQ request ID
+    </ParamField>
+    <ParamField path="quoteId" type="string" required>
+      Your quote ID that was accepted
+    </ParamField>
+    <ParamField path="expiration" type="number" required>
+      Order expiration timestamp
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="return" type="Promise<'OK'>">
+  Success confirmation
+</ResponseField>
+
+This method:
+1. Fetches the quote details
+2. Creates a matching order
+3. Submits the approval to finalize the trade
+
+**Example:**
+```typescript
+// Approve a quote that was accepted
+await client.rfq.approveRfqOrder({
+  requestId: 'abc-123-def-456',
+  quoteId: 'xyz-789-uvw-012',
+  expiration: Math.floor(Date.now() / 1000) + 3600,
+});
+
+console.log('Order approved and trade finalized!');
+```
+
+---
+
+### rfqConfig
+
+Get RFQ configuration from the server.
+
+```typescript
+async rfqConfig(): Promise<any>
+```
+
+<ResponseField name="return" type="Promise<any>">
+  RFQ system configuration
+</ResponseField>
+
+## Complete RFQ Example
+
+### As a Requester
+
+```typescript
+import { ClobClient, Side } from '@polymarket/clob-client';
+
+const client = new ClobClient(host, chainId, signer, creds);
+
+// Step 1: Create RFQ request
+const request = await client.rfq.createRfqRequest({
+  tokenID: '123456789',
+  price: 0.52,
+  size: 100,
+  side: Side.BUY,
+});
+
+console.log('Created request:', request.requestId);
+
+// Step 2: Wait for quotes, then fetch them
+await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5s
+
+const quotes = await client.rfq.getRfqRequesterQuotes({
+  requestIds: [request.requestId],
+  state: 'active',
+  sortBy: 'price',
+  sortDir: 'asc', // Best price first
+});
+
+console.log(`Received ${quotes.count} quotes`);
+
+// Step 3: Accept best quote
+if (quotes.data.length > 0) {
+  const bestQuote = quotes.data[0];
+  console.log('Best quote:', bestQuote.price);
+  
+  await client.rfq.acceptRfqQuote({
+    requestId: request.requestId,
+    quoteId: bestQuote.quoteId,
+    expiration: Math.floor(Date.now() / 1000) + 3600,
+  });
+  
+  console.log('Quote accepted! Waiting for quoter approval...');
+}
+```
+
+### As a Quoter
+
+```typescript
+import { ClobClient, Side } from '@polymarket/clob-client';
+
+const client = new ClobClient(host, chainId, signer, creds);
+
+// Step 1: Find active RFQ requests
+const requests = await client.rfq.getRfqRequests({
+  state: 'active',
+  markets: ['0x1234...'], // Filter by market
+  limit: 50,
+});
+
+console.log(`Found ${requests.count} active requests`);
+
+// Step 2: Create quote on interesting request
+const targetRequest = requests.data[0];
+
+const quote = await client.rfq.createRfqQuote({
+  requestId: targetRequest.requestId,
+  tokenID: targetRequest.token,
+  price: 0.53, // Your offered price
+  size: parseFloat(targetRequest.sizeOut),
+  side: Side.SELL, // Opposite of their BUY
+});
+
+console.log('Quote created:', quote.quoteId);
+
+// Step 3: Monitor your quotes
+const myQuotes = await client.rfq.getRfqQuoterQuotes({
+  state: 'active',
+});
+
+// Step 4: Approve when requester accepts
+// (In practice, you'd use webhooks or polling)
+for (const q of myQuotes.data) {
+  // Check if quote was accepted (you'd need to track state changes)
+  await client.rfq.approveRfqOrder({
+    requestId: q.requestId,
+    quoteId: q.quoteId,
+    expiration: Math.floor(Date.now() / 1000) + 3600,
+  });
+  
+  console.log('Trade finalized for quote:', q.quoteId);
+}
+```
+
+## Match Types
+
+RFQ quotes have different match types that determine how orders are matched:
+
+- **COMPLEMENTARY**: Buy/Sell or Sell/Buy on opposite sides of the same token
+- **MINT**: Both buying the same outcome (minting a position)
+- **MERGE**: Both selling the same outcome (merging positions)
+
+The SDK automatically handles the order creation logic for each match type.
